@@ -1,0 +1,18 @@
+/* Cambios en la app para darle lugar al personaje */
+.hybrid .ambient{height:74px;margin-top:9px;padding:0}
+.hybrid .ambient:before{inset:34px -12% -80px;transform:none}
+.hybrid .secondary-view{padding-bottom:74px}
+.hybrid .meal-bite{margin-bottom:22px}
+.mini{image-rendering:pixelated;display:block;width:72px;height:64px;margin:0 auto 4px}
+.meal-row .mini{margin:0;width:72px;height:64px;border-radius:0}
+/* Selector en ajustes */
+.secondary-view .pref{width:100%}
+.phone .pick-title{letter-spacing:0}
+.pick-title{font:700 14px/1.2 DM,Arial,sans-serif;margin:4px 0 10px}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick button{padding:8px 0 9px;border-radius:13px;border:1px solid var(--rule);background:var(--card);font-size:12px;overflow:hidden}
+.pick button[aria-pressed=true]{border-color:var(--accent);background:var(--tint);font-weight:700;color:var(--accent)}
+.pick .mini{margin:0 0 5px 50%;translate:-50% 0}
+.moods{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0 8px;border:1px solid var(--rule);border-radius:22px;background:var(--card);padding:3px}
+.moods button{min-height:44px;border-radius:19px;font-size:13px;color:var(--sub)}
+.moods button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:700}
