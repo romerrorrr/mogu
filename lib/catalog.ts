@@ -20,24 +20,146 @@ export const dishes:Dish[]=[
 {id:"s3",name:"Edamame & fruit",local:"毛豆 · 水果",slot:"Snack",desc:"A simple supermarket snack.",tag:"Supermarket",pair:"Choose the amount that satisfies you.",order:"少盐 / Less salt",symbol:"🍇"},
 ];
 export type Rating="Loved"|"Liked"|"Okay"|"Not for me";
-export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string};
+export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;journalOnly?:boolean};
 export function dateKey(d:Date){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 export function localDate(key:string){return new Date(key+"T12:00:00")}
 export function weekDates(date:string){const d=localDate(date); const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return Array.from({length:7},(_,i)=>{let n=new Date(d);n.setDate(d.getDate()+i);return dateKey(n)})}
-export type Preferences={likes?:string;avoid?:string};
-const normalize=(s:string)=>s.normalize("NFKC").toLowerCase().trim().replace(/\s+/g," ");
-const terms=(s?:string)=>(s||"").split(/[,;\n]/).map(normalize).filter(t=>t.length>1);
-export function matchedDish(name:string,slot:Slot){return dishes.find(d=>d.slot===slot&&[d.name,d.local].some(n=>normalize(n)===normalize(name)))}
-export function options(date:string,slot:Slot,entries:Entry[],revision=0,prefs:Preferences={}){
- const list=dishes.filter(d=>d.slot===slot);
- const seed=Math.floor(Date.UTC(...date.split("-").map((v,i)=>Number(v)-(i===1?1:0)) as [number,number,number])/86400000);
- const weights:Record<Rating,number>={"Loved":2,"Liked":1,"Okay":0,"Not for me":-4};
- const likes=terms(prefs.likes), avoid=terms(prefs.avoid);
- return list.map((dish,i)=>{
-   const text=normalize([dish.name,dish.local,dish.desc,dish.tag].join(" "));
-   const likesBoost=Math.min(2,likes.filter(t=>text.includes(t)).length)*.7;
-   const avoids=avoid.some(t=>text.includes(t));
-   const feedback=entries.filter(e=>e.date<date&&e.slot===slot&&(e.dishId?e.dishId===dish.id:matchedDish(e.name,e.slot)?.id===dish.id)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-5).reduce((n,e)=>n+weights[e.rating],0);
-   return {dish,score:((i+seed+revision)%list.length+list.length)%list.length*.8+feedback+likesBoost-(avoids?12:0),avoids};
- }).sort((a,b)=>Number(a.avoids)-Number(b.avoids)||b.score-a.score).slice(0,3).map(x=>x.dish);
+export const cities=['Hangzhou','Shanghai','Seoul','Bogotá','Lisbon','London','Dublin','Madrid','Barcelona'];
+export const lang=(city='Hangzhou')=>[0,0,1,2,3,4,4,2,2][cities.indexOf(city)]??4;
+const regions=new Map<string,string>(), names=new Map<string,string[]>();
+const extra=`Breakfast
+eggwrap|Egg jianbing|鸡蛋煎饼
+millet|Millet porridge & egg|小米粥 鸡蛋
+riceball|Vegetable rice roll|素饭团
+shaomai|Mushroom shumai|香菇烧麦
+sweet|Sweet potato & soy milk|烤红薯 豆浆
+zong|Red bean rice parcel|红豆粽
+dou|Savory tofu pudding|咸豆花
+Lunch
+har|Har gow|水晶虾饺
+crab|Crab dumplings|蟹粉蒸饺
+veg|Steamed vegetable dumplings|素蒸饺
+rice|Mushroom claypot rice|香菇煲仔饭
+shr|Shrimp rice rolls|鲜虾肠粉
+silk|Silken tofu with rice|嫩豆腐 米饭
+lotus|Lotus root & shrimp rice|莲藕虾仁盖饭
+ses|Sesame noodles|麻酱面
+poke|Salmon sashimi rice bowl|三文鱼刺身饭
+Dinner
+wshr|Shrimp wonton soup|鲜虾馄饨
+yam|Yam & mushroom soup|山药菌菇汤
+egg|Tomato and egg noodles|番茄鸡蛋面
+bean|Braised tofu with rice|家常豆腐 米饭
+pot|Mushroom hot pot|菌菇火锅
+con|Shrimp congee|鲜虾粥
+bok|Bok choy & tofu noodles|青菜豆腐面
+steam|Steamed egg with shrimp|虾仁蒸蛋
+Snack
+pear|Asian pear|雪梨
+wal|Walnuts & dates|核桃 红枣
+black|Black sesame soup|黑芝麻糊
+milk|Soy milk|豆浆
+riceTea|Roasted rice tea|玄米茶
+fruitTea|Fruit tea|水果茶
+Breakfast
+oat|Oatmeal with banana|香蕉燕麦粥|바나나 오트밀|Avena con banano|Aveia com banana
+yog|Yogurt with nuts|坚果酸奶|견과류 요거트|Yogur con nueces|Iogurte com nozes
+eggtoast|Egg toast|鸡蛋吐司|계란 토스트|Tostada con huevo|Torrada com ovo
+avo|Avocado toast|牛油果吐司|아보카도 토스트|Tostada con aguacate|Torrada com abacate
+fruit|Fruit bowl & yogurt|水果酸奶碗|과일 요거트|Fruta con yogur|Fruta com iogurte
+omelet|Mushroom omelette|蘑菇煎蛋|버섯 오믈렛|Tortilla de champiñones|Omelete de cogumelos
+bread|Whole grain toast|全麦吐司|통밀 토스트|Pan integral tostado|Torrada integral
+Lunch
+sushi|Vegetable sushi|蔬菜寿司|야채 초밥|Sushi vegetal|Sushi vegetariano
+lentil|Lentil soup|扁豆汤|렌틸콩 수프|Sopa de lentejas|Sopa de lentilhas
+salad|Chickpea salad|鹰嘴豆沙拉|병아리콩 샐러드|Ensalada de garbanzos|Salada de grão-de-bico
+pasta|Tomato pasta|番茄意面|토마토 파스타|Pasta con tomate|Massa com tomate
+tofu|Tofu salad|豆腐沙拉|두부 샐러드|Ensalada de tofu|Salada de tofu
+tuna|Tuna sandwich|金枪鱼三明治|참치 샌드위치|Sándwich de atún|Sandes de atum
+mak|Salmon maki|三文鱼卷|연어 마키|Maki de salmón|Maki de salmão
+Dinner
+udon|Vegetable udon|蔬菜乌冬面|야채 우동|Udon con verduras|Udon com legumes
+broth|Vegetable soup|蔬菜汤|채소 수프|Sopa de verduras|Sopa de legumes
+miso|Miso soup with tofu|豆腐味噌汤|두부 미소국|Sopa miso con tofu|Sopa miso com tofu
+mush|Mushroom risotto|蘑菇烩饭|버섯 리소토|Risotto de champiñones|Risoto de cogumelos
+friedrice|Vegetable fried rice|蔬菜炒饭|야채볶음밥|Arroz salteado con verduras|Arroz salteado com legumes
+prawn|Shrimp pasta|虾仁意面|새우 파스타|Pasta con camarones|Massa com camarão
+eggveg|Vegetable omelette|蔬菜煎蛋|야채 오믈렛|Tortilla de verduras|Omelete de legumes
+Snack
+alm|Almonds|杏仁|아몬드|Almendras|Amêndoas
+ban|Banana & yogurt|香蕉酸奶|바나나 요거트|Banano con yogur|Banana com iogurte
+tea|Jasmine tea|茉莉花茶|자스민차|Té de jazmín|Chá de jasmim
+nuts|Mixed nuts|混合坚果|모둠 견과류|Frutos secos|Frutos secos
+apple|Apple & peanut butter|苹果 花生酱|사과 땅콩버터|Manzana con crema de maní|Maçã com manteiga de amendoim
+berries|Berries & yogurt|莓果酸奶|베리 요거트|Frutos rojos con yogur|Frutos vermelhos com iogurte
+orange|Fresh orange|橙子|오렌지|Naranja|Laranja
+Lunch
+gim|Vegetable gimbap|야채김밥|Seoul
+aji|Ajiaco|Ajiaco|Bogotá
+bac|Chickpeas & cod|Grão com bacalhau|Lisbon
+jack|Jacket potato with beans|Jacket potato with beans|London
+soda|Vegetable soup & soda bread|Vegetable soup & soda bread|Dublin
+gar|Chickpea stew|Potaje de garbanzos|Madrid
+esc|Roasted vegetables on toast|Torrada d’escalivada|Barcelona
+long|Longjing shrimp|龙井虾仁|Hangzhou
+scallion|Scallion oil noodles|葱油拌面|Shanghai`;
+let group:Slot='Breakfast';
+for(const row of extra.split('\n')){
+ if(!row.includes('|')){group=row as Slot;continue}
+ const [id,name,local,...rest]=row.split('|');
+ regions.set(id,rest.length===3?'world':rest[0]||'China');
+ names.set(id,[local,...rest,name]);
+ dishes.push({id,name,local,slot:group,desc:group==='Snack'?'A café or supermarket option.':'Look for this dish by its local name.',tag:regions.get(id)==='world'?'International':regions.get(id)!,pair:pairing(name,group),order:'Confirm ingredients and preparation with the restaurant.',symbol:''})
+}
+function pairing(name:string,s:Slot){
+ if(s==='Snack')return 'Enjoy alongside your usual meals.';
+ if(s==='Breakfast')return /toast|bread/i.test(name)?'Try fruit and yogurt or soy milk alongside.':'Pair with whole grain toast or nuts if you like.';
+ if(/soup|salad|broth|egg|tofu salad/i.test(name))return 'Include rice or bread and a protein side such as tofu or egg.';
+ if(/rice|noodle|pasta|udon|potato/i.test(name))return 'Try leafy greens and tofu or beans alongside.';
+ return 'Add vegetables and a side of rice or whole grain bread to suit your appetite.'
+}
+export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean};
+const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9一-鿿가-힣]+/g,' ').trim();
+const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1);
+export function available(city='Hangzhou'){
+ const l=lang(city);
+ return dishes.filter(d=>{const r=regions.get(d.id)||'China';return r==='world'||r===city||(!l&&r==='China')}).map(d=>regions.get(d.id)==='world'?{...d,local:names.get(d.id)![l]}:d)
+}
+const aliases:Record<string,string[]>={har:['har gow','hargow','虾饺','dumplings de camaron','dumplings de camarones','dumplings de gamba'],l1:['shrimp dumplings'],l5:['wontons de hongos','wonton de hongos'],b1:['sanduche de huevo con aguacate','sandwich de huevo con aguacate'],s2:['bubble tea','boba','珍珠奶茶','te de burbujas'],l4:['soba'],d4:['bibimbap'],wshr:['wontons de camaron'],d3:['rice cakes','年糕']};
+export function matches(name:string){
+ const s=norm(name);if(!s)return [];
+ return dishes.map(d=>{const a=[d.name,d.local,...(names.get(d.id)||[]),...(aliases[d.id]||[])].map(norm).filter(Boolean);
+ const n=Math.max(0,...a.map(t=>t===s?1000+t.length:((/[一-鿿]/.test(t)?s.includes(t):(' '+s+' ').includes(' '+t+' '))?t.length:0)));
+ return {d,n}}).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,3).map(x=>x.d)
+}
+export function matchedDish(name:string,slot:Slot){return matches(name).find(d=>d.slot===slot&&[d.name,d.local].map(norm).includes(norm(name)))}
+const fibre=/oat|lentil|chickpea|whole grain|beans|edamame/i;
+const plant=/tofu|soy|almond|walnut|nuts|avocado|peanut/i;
+export function reason(d:Dish,p:Preferences){
+ const focus=p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||'');
+ return [focus&&fibre.test(d.name)?'A source of dietary fibre.':focus&&plant.test(d.name)?'Includes plant protein or unsaturated fats.':'',(p.extra??/gain|subir/i.test(p.goals||''))&&d.slot!=='Snack'?'For a more substantial meal, add nuts, avocado or an extra side you enjoy.':''].filter(Boolean).join(' ')
+}
+const text=(d:Dish)=>norm([d.name,d.local,d.tag,d.desc].join(' '));
+export function excluded(d:Dish,p:Preferences){return terms(p.avoid).some(t=>text(d).includes(t))}
+function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;return (h>>>0)/4294967296}
+export function options(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={}){
+ const pool=available(p.city).filter(d=>d.slot===slot&&!excluded(d,p)).map(d=>terms(p.avoid).some(t=>norm(d.pair).includes(t))?{...d,pair:'Choose a side you enjoy and confirm its ingredients.'}:d);
+ const likes=terms(p.likes),week=weekDates(date),used=new Set<string>();
+ const history=entries.filter(e=>!e.journalOnly&&e.date<date).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>({date:e.date,d:e.dishId?dishes.find(d=>d.id===e.dishId):matchedDish(e.name,e.slot),v:({'Loved':2,'Liked':1,'Okay':0,'Not for me':-5})[e.rating]||0})).filter(e=>e.d);
+ for(const key of week){
+ const hist=history.filter(e=>e.date<key);
+ const ranked=pool.map(d=>{
+ const words=norm(d.name).split(' ').filter(t=>t.length>3&&!['with','rice','vegetable'].includes(t));
+ const direct=hist.filter(e=>e.d.id===d.id).slice(0,4);
+ const shared=hist.filter(e=>e.d.id!==d.id&&words.some(w=>norm(e.d.name).includes(w))).slice(0,6);
+ const score=hash(key+revision+d.id)*2+Math.min(2,likes.filter(t=>text(d).includes(t)).length)*1.1+Math.max(-6,Math.min(2,direct.reduce((a,e)=>a+e.v,0)))+Math.max(-1,Math.min(1,shared.reduce((a,e)=>a+e.v*.13,0)))+((p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||''))?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==='Supermarket'&&d.tag==='Supermarket'?1:0);
+ return {d,score}
+ }).sort((a,b)=>b.score-a.score);
+ const fresh=ranked.filter(x=>!used.has(x.d.id)&&x.score>-2);
+ const pick=ranked.find(x=>x.d.id===p.choice?.[key+slot])||fresh[0]||ranked[0];
+ if(!pick)return [];
+ if(key===date)return [pick,...ranked.filter(x=>x!==pick)].slice(0,3).map(x=>x.d);
+ used.add(pick.d.id)
+ }
+ return []
 }

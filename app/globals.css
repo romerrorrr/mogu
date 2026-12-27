@@ -9,3 +9,7 @@
 .d0{top:20%;left:23%;transform:rotate(18deg)}.d1{top:20%;left:52%;transform:rotate(55deg)}.d2{top:49%;left:15%;transform:rotate(-32deg)}.d3{top:51%;left:47%;transform:rotate(4deg)}.d4{top:73%;left:37%;transform:rotate(-21deg)}
 .garnish{position:absolute;width:9%;height:3%;border:1.5px solid #56744d;border-radius:50%;background:#8fa46a}.g1{top:16%;left:55%;transform:rotate(30deg)}.g2{top:72%;left:15%;transform:rotate(-12deg)}.g3{top:80%;left:70%;transform:rotate(45deg)}
 .sauce{position:absolute;top:13%;right:15%;width:13%;aspect-ratio:1;border:8px solid #e3dbc0;border-radius:50%;background:#80533e;box-shadow:5px 5px 0 #6b684b24}.chopsticks{position:absolute;right:9%;bottom:-7%;height:75%;width:2%;background:#8e6553;transform:rotate(26deg);border-radius:3px;box-shadow:11px 0 0 #8e6553}.hero-image>span{color:#42523b;text-shadow:none;z-index:1}
+label input[type=checkbox]{width:auto;display:inline-block;margin-right:8px;accent-color:var(--ink)}
+.sheet{overflow-y:auto;max-height:90dvh}
+.sheet select{max-width:100%}
+.meal p,.weekline strong{overflow-wrap:anywhere}

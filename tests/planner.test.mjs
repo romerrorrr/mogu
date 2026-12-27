@@ -7,12 +7,32 @@ test('past negative feedback reduces priority',()=>{const date='2026-12-27',slot
 test('future feedback does not alter past plans',()=>{const initial=options('2026-12-27','Lunch',[]);const feedback={id:'sample',date:'2026-12-28',slot:'Lunch',dishId:initial[0].id,name:initial[0].name,rating:'Not for me',notes:''};assert.deepEqual(options('2026-12-27','Lunch',[feedback]),initial)});
 test('food preferences improve ranking while avoiding disliked foods',()=>{
  const result=options('2026-12-27','Lunch',[],0,{likes:'shrimp, dumplings',avoid:'tofu'});
- assert.ok(result.findIndex(d=>d.id==='l1')>=0);
- assert.equal(result[0].id,'l1');
+ assert.ok(result.every(d=>!d.pair.toLowerCase().includes('tofu')));
+ assert.ok(result.some(d=>d.id==='l1'));
  assert.ok(!result.some(d=>d.id==='l2'));
 });
 test('a known meal logged by name influences later suggestions',()=>{
  const date='2026-12-27',slot='Lunch',first=options(date,slot,[])[0];
  const entry={id:'sample',date:'2026-12-26',slot,name:first.name.toUpperCase(),rating:'Not for me',notes:''};
  assert.notEqual(options(date,slot,[entry])[0].id,first.id);
+});
+import {available,cities,matches} from '../lib/catalog.ts';
+test('all cities have three choices and a varied week',()=>{
+ for(const city of cities)for(const slot of slots){
+ const ids=weekDates('2026-12-27').map(date=>{const list=options(date,slot,[],0,{city});assert.equal(list.length,3);return list[0].id});
+ assert.equal(new Set(ids).size,7);
+ }
+});
+test('avoided ingredients never fill an empty plan',()=>assert.deepEqual(options('2026-12-21','Lunch',[],0,{avoid:dishes.map(d=>d.name).join(',')}),[]));
+test('local aliases, travel names and unrecognized notes',()=>{
+ for(const s of ['Hoy comí dumplings de camarón','har gow','一份水晶虾饺'])assert.equal(matches(s)[0].id,'har');
+ assert.equal(matches('hola').length,0);assert.equal(available('Seoul').find(d=>d.id==='gim').local,'야채김밥');
+});
+test('journal-only exact names do not affect suggestions',()=>{
+ const k='2026-12-21',list=options(k,'Lunch',[]);
+ assert.deepEqual(options(k,'Lunch',[{date:'2026-12-20',slot:'Lunch',name:list[0].name,rating:'Not for me',journalOnly:true}]),list);
+});
+test('profile boosts favorite foods over a month',()=>{
+ const scores=p=>Array.from({length:28},(_,i)=>options('2026-12-'+String(i+1).padStart(2,'0'),'Lunch',[],0,p).some(d=>d.id==='l1')).filter(Boolean).length;
+ assert.ok(scores({likes:'shrimp,dumplings'})>scores({}));
 });
