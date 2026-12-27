@@ -36,3 +36,15 @@ test('profile boosts favorite foods over a month',()=>{
  const scores=p=>Array.from({length:28},(_,i)=>options('2026-12-'+String(i+1).padStart(2,'0'),'Lunch',[],0,p).some(d=>d.id==='l1')).filter(Boolean).length;
  assert.ok(scores({likes:'shrimp,dumplings'})>scores({}));
 });
+import {interpret} from '../lib/catalog.ts';
+test('free text, local examples and abstaining',()=>{
+ assert.ok(interpret('Hoy comí unos dumplings al vapor con camarones',[]).some(d=>d.id==='l1'));
+ assert.equal(interpret('hola',[]).length,0);
+ assert.equal(interpret('mi especial del domingo',[{name:'especial del domingo',dishId:'l4'}])[0].id,'l4');
+ assert.equal(interpret('especial del domingo',[{name:'especial del domingo',dishId:'l4',journalOnly:true}]).some(d=>d.id==='l4'),false);
+});
+test('saved menus still obey current avoid list',()=>{
+ const choice={'2026-12-28Lunch':'har'};
+ assert.equal(options('2026-12-28','Lunch',[],0,{choice})[0].id,'har');
+ assert.ok(!options('2026-12-28','Lunch',[],0,{choice,avoid:'har gow'}).some(d=>d.id==='har'));
+});

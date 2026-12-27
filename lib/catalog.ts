@@ -163,3 +163,27 @@ export function options(date:string,slot:Slot,entries:Entry[],revision=0,p:Prefe
  }
  return []
 }
+
+// Local nearest-neighbour classifier. User-confirmed examples stay in the journal.
+const dictionary:Record<string,string>={camarones:'shrimp',camaron:'shrimp',gambas:'shrimp',langostinos:'shrimp',setas:'mushroom',hongos:'mushroom',champinones:'mushroom',sopa:'soup',arroz:'rice',tomate:'tomato',huevo:'egg',huevos:'egg',aguacate:'avocado',fideos:'noodles',avena:'oats',verduras:'vegetable',vegetales:'vegetable',vapor:'steamed',leche:'milk',soya:'soy',soja:'soy',lentejas:'lentil',te:'tea',perlas:'tapioca',platano:'banana',yogur:'yogurt',fruta:'fruit',tostada:'toast',empanaditas:'dumplings',dumpling:'dumplings',wonton:'wontons',mushrooms:'mushroom',prawns:'shrimp',veggies:'vegetable',vegetables:'vegetable'};
+function features(input:string){
+ const tokens=norm(input).split(' ').filter(t=>t.length>1&&!/^(con|una|unos|unas|comi|hoy|ayer|para|del|the|and|ate|with|had|some|de|la|el|un|en|lunch|dinner|breakfast|mi|me|las|los|muy|que|estaba)$/.test(t)).map(t=>dictionary[t]||t);
+ const v=new Set<string>();
+ for(const t of tokens){v.add('='+t);for(let i=0;i<t.length-1;i++)v.add(t.slice(i,i+2))}
+ return v
+}
+function cosine(a:Set<string>,b:Set<string>){
+ let common=0;
+ for(const t of a)if(b.has(t))common++;
+ return common/Math.sqrt((a.size||1)*(b.size||1))
+}
+const examples=dishes.flatMap(d=>[d.name,d.local,...(names.get(d.id)||[]),...(aliases[d.id]||[])].map(t=>({id:d.id,v:features(t)})));
+export function interpret(input:string,history:Entry[]){
+ const query=features(input);if(!query.size)return [];
+ const scores=new Map<string,number>();
+ const add=(id:string,n:number)=>scores.set(id,Math.max(scores.get(id)||0,n));
+ for(const {id,v} of examples)add(id,cosine(query,v));
+ for(const e of history)if(e.dishId&&!e.journalOnly)add(e.dishId,cosine(query,features(e.name))*1.15);
+ for(const d of matches(input))add(d.id,norm(d.name)===norm(input)?1.2:.62);
+ return dishes.filter(d=>scores.get(d.id)>=.44).sort((a,b)=>scores.get(b.id)-scores.get(a.id)).slice(0,3)
+}
