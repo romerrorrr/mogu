@@ -16,3 +16,43 @@
 .moods{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0 8px;border:1px solid var(--rule);border-radius:22px;background:var(--card);padding:3px}
 .moods button{min-height:44px;border-radius:19px;font-size:13px;color:var(--sub)}
 .moods button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:700}
+
+
+/* A quiet printed detail: the same jade and fading dot screen as the brand. */
+.phone .ambient,.phone .companion-perch{position:relative;isolation:isolate;overflow:hidden}
+.phone .ambient::before,.phone .companion-perch::before{
+ content:"";position:absolute;z-index:0;inset:34px -12% -80px;border-radius:50% 50% 0 0;
+ background:linear-gradient(100deg,#b6d6c546 4%,#b0cfbb9c 64%,#cbe0cca6);
+ border-top:1px solid #79a38a66;pointer-events:none
+}
+.phone .companion-perch::before{inset:36px -12% -80px;opacity:.68}
+.phone .ambient::after,.phone .companion-perch::after{
+ content:"";position:absolute;z-index:1;inset:34px -12% -80px;border-radius:50% 50% 0 0;
+ background:radial-gradient(circle,#315b49 0 .72px,transparent 1.13px) 0 0 / 5px 5px;
+ mask-image:radial-gradient(ellipse 50% 36% at 28% 12%,#000 10%,transparent 99%);
+ opacity:.36;pointer-events:none
+}
+.phone .companion-perch::after{inset:36px -12% -80px;opacity:.25}
+.phone .nav{
+ gap:3px;padding:8px 10px max(14px,env(safe-area-inset-bottom,0px));
+ background:linear-gradient(180deg,#eef3eafc,#e3eee5);border-top:1px solid #a7c0af;
+ box-shadow:0 -3px 12px #18382f08
+}
+.phone .nav button{
+ min-width:0;height:44px;display:grid;place-items:center;
+ color:#425e51;letter-spacing:.01em;padding:0 3px
+}
+.phone .nav button span{
+ min-width:0;max-width:100%;display:block;padding:7px 8px;border-radius:100px;white-space:nowrap
+}
+.phone .nav button.active{color:#f6f1df}
+.phone .nav button.active span{
+ background:#214a3c;
+ box-shadow:inset 0 1px #ffffff20,0 2px 5px #18382f24
+}
+.phone .nav button.active::after{
+ height:5px;left:auto;right:6px;bottom:5px;width:23px;opacity:.62;
+ background:radial-gradient(circle,#8db49d 0 .65px,transparent 1px) 0 0 / 4px 4px;
+ mask-image:linear-gradient(to right,transparent,#000 90%);pointer-events:none
+}
+@media(max-width:360px){.phone .nav{gap:1px;padding-inline:7px}.phone .nav button span{padding-inline:5px}}
