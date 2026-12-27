@@ -1,7 +1,5 @@
 /* Cambios en la app para darle lugar al personaje */
-.hybrid .ambient{height:74px;margin-top:9px;padding:0}
-.hybrid .ambient:before{inset:34px -12% -80px;transform:none}
-.hybrid .secondary-view{padding-bottom:74px}
+.hybrid .secondary-view{padding-bottom:14px}
 .hybrid .meal-bite{margin-bottom:22px}
 .mini{image-rendering:pixelated;display:block;width:72px;height:64px;margin:0 auto 4px}
 .meal-row .mini{margin:0;width:72px;height:64px;border-radius:0}
@@ -16,30 +14,3 @@
 .moods{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0 8px;border:1px solid var(--rule);border-radius:22px;background:var(--card);padding:3px}
 .moods button{min-height:44px;border-radius:19px;font-size:13px;color:var(--sub)}
 .moods button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:700}
-
-/* The perch is scenery behind the scroll area, not a full-width spacer. */
-.phone.hybrid .main{position:relative;z-index:1}
-.phone.hybrid .ambient{
- position:absolute;left:0;right:0;bottom:calc(51px + max(16px,env(safe-area-inset-bottom,0px)));
- height:39px;margin:0;overflow:hidden;z-index:0;pointer-events:none
-}
-.phone.hybrid .ambient::before{
- content:"";position:absolute;z-index:0;inset:10px -12% -48px;border-radius:50% 50% 0 0;
- background:linear-gradient(100deg,transparent 0%,#b6d6c582 50%,#d1e4cf8a 100%)
-}
-.phone>.companion-perch{display:none}
-.phone.hybrid .secondary-view{padding-bottom:14px}
-/* Mask the surface itself: no dot overlay on the pet or card content. */
-@supports (mask-image:url("/perch-dissolve.svg")){
- .phone.hybrid .ambient::before{
-  background:linear-gradient(100deg,#94bca890 0%,#b6d6c5ab 64%,#d1e4cfa8 100%);
-  mask:url("/perch-dissolve.svg") center/100% 100% no-repeat;
-  filter:blur(.55px)
- }
- .today-view .tile.active{background:#b8cec0;isolation:isolate}
- .today-view .tile.active::before{
-  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(145deg,var(--card-hi),var(--card-low));
-  mask:url("/card-dissolve.svg") center/100% 100% no-repeat
- }
-}
