@@ -58,3 +58,9 @@ export function orderingHints(city:string){
  return {name:"English",requests:["Sauce on the side, please.","Could you use less salt?","Does this contain colorants or allergens?"]};
 }
 export function currencyFor(city:string){return ["Hangzhou","Shanghai"].includes(city)?"CNY":city==="Seoul"?"KRW":city==="Bogotá"?"COP":city==="London"?"GBP":"EUR"}
+// Optional dessert suggestions, not a limit on what someone may eat.
+export function treatSuggestionDay(day:string,count=2){
+ const index=(new Date(day+"T12:00:00").getDay()+6)%7;
+ const preference=[5,2,0,4,1,6,3];
+ return preference.slice(0,Math.max(0,Math.min(7,Math.round(count)))).includes(index);
+}

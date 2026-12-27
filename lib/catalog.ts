@@ -1,6 +1,6 @@
 import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment} from "./intelligence.ts";
 export type Slot="Breakfast"|"Lunch"|"Dinner"|"Snack";
-export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean};
+export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean;discovery?:boolean};
 export const slots: Slot[]=["Breakfast","Lunch","Dinner","Snack"];
 export const dishes:Dish[]=[
 {id:"b1",name:"Egg & avocado toast",local:"牛油果鸡蛋吐司",slot:"Breakfast",desc:"A satisfying café breakfast.",tag:"Café",pair:"Add fruit or yogurt if you want more.",order:"Ask for sauce on the side if needed.",symbol:"🥑"},
@@ -147,6 +147,209 @@ for(const [id,name,local,slot,occasion] of chinaMenu){
  regions.set(id,"China");names.set(id,[local,name]);
  dishes.push({id,name,local,slot,occasion,desc:"Look for this dish by its local name.",tag:slot==="Snack"?"Tea & sweets":"Chinese",pair:pairing(name,slot),order:"Confirm ingredients and preparation with the restaurant.",symbol:""});
 }
+
+// Discovery collection: orderable dish ideas, not verified local restaurant listings.
+const discoveryMenu: Array<[string,string,string,Slot,string,string,string]> = [
+ [
+  "grain-congee",
+  "Multigrain congee with soy milk",
+  "杂粮粥 · 豆浆",
+  "Breakfast",
+  "Chinese breakfast",
+  "A warm mixed-grain bowl; add soy milk or egg and fruit to make it satisfying.",
+  "杂粮粥，无糖豆浆 / Multigrain congee and unsweetened soy milk"
+ ],
+ [
+  "soy-oat",
+  "Soy milk oatmeal",
+  "豆浆燕麦粥",
+  "Breakfast",
+  "Café or supermarket",
+  "Oats with soy milk; add fruit and nuts if available.",
+  "无糖豆浆燕麦粥 / Oatmeal with unsweetened soy milk"
+ ],
+ [
+  "tofu-bao",
+  "Steamed tofu & greens baozi",
+  "豆腐青菜包",
+  "Breakfast",
+  "Street food",
+  "Soft buns with a vegetable and tofu filling; pair with soy milk and fruit.",
+  "豆腐青菜包，蒸的 / Steamed tofu and greens buns"
+ ],
+ [
+  "egg-rice-roll",
+  "Steamed egg rice rolls",
+  "鸡蛋肠粉",
+  "Breakfast",
+  "Dim sum",
+  "Silky rice rolls with egg; enjoy with vegetables and soy milk.",
+  "鸡蛋肠粉，酱汁分开 / Sauce separately"
+ ],
+ [
+  "pumpkin-soy",
+  "Steamed pumpkin & soy milk",
+  "蒸南瓜 · 豆浆",
+  "Breakfast",
+  "Chinese breakfast",
+  "Pumpkin with soy milk; add a bun, egg or nuts if you want a more substantial breakfast.",
+  "蒸南瓜，无糖豆浆 / Steamed pumpkin and soy milk"
+ ],
+ [
+  "chive-egg-dumpling",
+  "Steamed chive & egg dumplings",
+  "韭菜鸡蛋蒸饺",
+  "Lunch",
+  "Dumplings",
+  "A new steamed filling; add vegetables and another protein if the filling is small.",
+  "韭菜鸡蛋蒸饺 / Steamed chive and egg dumplings"
+ ],
+ [
+  "shrimp-mushroom-dumpling",
+  "Steamed shrimp shumai",
+  "鲜虾烧卖",
+  "Lunch",
+  "Dim sum",
+  "A different dim sum option; check whether the filling also contains fatty pork.",
+  "鲜虾烧卖，问一下肉馅 / Ask about filling"
+ ],
+ [
+  "steamed-tofu-shrimp",
+  "Steamed shrimp & tofu",
+  "虾仁蒸豆腐",
+  "Lunch",
+  "Chinese",
+  "Order rice and greens alongside for a full meal.",
+  "虾仁蒸豆腐，配米饭和青菜 / Add rice and greens"
+ ],
+ [
+  "tomato-egg-rice",
+  "Tomato & egg rice bowl",
+  "番茄炒蛋盖饭",
+  "Lunch",
+  "Chinese",
+  "Soft egg and tomato over rice; add tofu or greens if desired.",
+  "番茄炒蛋盖饭，少盐 / Less salt"
+ ],
+ [
+  "viet-spring-roll",
+  "Vietnamese fresh shrimp rolls",
+  "越南鲜虾春卷",
+  "Lunch",
+  "Vietnamese",
+  "Fresh rice-paper rolls, not fried. Add a substantial side or soup if needed.",
+  "鲜虾春卷，非油炸 / Fresh, not fried"
+ ],
+ [
+  "salmon-avocado-bowl",
+  "Salmon & avocado sashimi rice bowl",
+  "三文鱼牛油果丼饭",
+  "Lunch",
+  "Japanese",
+  "A rice bowl with raw fish and avocado; choose a reputable restaurant and add greens.",
+  "三文鱼牛油果饭，酱汁分开 / Sauce separately"
+ ],
+ [
+  "tofu-egg-custard",
+  "Shrimp & tofu steamed egg",
+  "虾仁豆腐蒸蛋",
+  "Dinner",
+  "Chinese",
+  "A delicate steamed egg custard with tofu and shrimp; add rice and greens.",
+  "虾仁豆腐蒸蛋，配米饭 / Add rice"
+ ],
+ [
+  "yuba-spinach",
+  "Spinach & tofu skin salad",
+  "菠菜拌腐竹",
+  "Dinner",
+  "Chinese",
+  "A vegetable and soy-protein side; order with rice or noodles and a main dish.",
+  "菠菜拌腐竹，不要花椒 / No numbing pepper"
+ ],
+ [
+  "broccoli-tofu",
+  "Broccoli & tofu rice set",
+  "西兰花豆腐 · 米饭",
+  "Dinner",
+  "Chinese",
+  "Broccoli and tofu served with rice; ask whether tofu is deep-fried.",
+  "西兰花豆腐配米饭，少盐 / Rice and less salt"
+ ],
+ [
+  "eggplant-tofu",
+  "Braised eggplant & tofu rice",
+  "茄子豆腐盖饭",
+  "Dinner",
+  "Chinese",
+  "Eggplant and tofu over rice; preparation can use a lot of oil, so ask about the method.",
+  "茄子豆腐盖饭，少盐 / Less salt"
+ ],
+ [
+  "tomato-lentil",
+  "Tomato & lentil soup",
+  "番茄扁豆汤",
+  "Dinner",
+  "International café",
+  "A hearty lentil soup; look for Mediterranean cafés and add bread or rice.",
+  "番茄扁豆汤 / Tomato lentil soup"
+ ],
+ [
+  "lotus-mushroom",
+  "Lotus root & mushroom rice set",
+  "莲藕香菇 · 米饭",
+  "Dinner",
+  "Chinese",
+  "Crunchy lotus root with mushrooms; add tofu or egg and rice.",
+  "莲藕香菇，配豆腐和米饭 / Add tofu and rice"
+ ],
+ [
+  "sesame-soba",
+  "Sesame soba & edamame",
+  "芝麻荞麦面 · 毛豆",
+  "Dinner",
+  "Japanese",
+  "Soba with edamame and sesame dressing; add vegetables and tofu if desired.",
+  "荞麦面加毛豆，酱汁分开 / Sauce separately"
+ ],
+ [
+  "tofu-kimchi-rice",
+  "Tofu & vegetable bibimbap",
+  "豆腐蔬菜拌饭",
+  "Dinner",
+  "Korean",
+  "Mixed vegetables and tofu over rice; ask for mild sauce separately.",
+  "豆腐蔬菜拌饭，微辣，酱汁分开 / Mild, sauce separately"
+ ],
+ [
+  "soy-yogurt-fruit",
+  "Soy yogurt & fruit",
+  "豆乳酸奶水果",
+  "Snack",
+  "Supermarket",
+  "Plain soy yogurt with fresh fruit and nuts if available.",
+  "原味豆乳酸奶 / Plain soy yogurt"
+ ],
+ [
+  "hummus-pita",
+  "Hummus & whole-grain pita",
+  "鹰嘴豆泥 · 全麦皮塔饼",
+  "Snack",
+  "Mediterranean café",
+  "A chickpea dip with bread; try a Mediterranean restaurant or supermarket.",
+  "鹰嘴豆泥 / Hummus"
+ ],
+ [
+  "edamame-tofu",
+  "Chilled tofu & edamame",
+  "凉拌豆腐毛豆",
+  "Snack",
+  "Japanese or Chinese",
+  "A soy-based side; choose a sauce you enjoy and add rice if making a meal.",
+  "凉拌豆腐毛豆，少盐 / Less salt"
+ ]
+];
+for(const [id,name,local,slot,tag,pair,order] of discoveryMenu){regions.set(id,"China");names.set(id,[local,name]);dishes.push({id,name,local,slot,tag,desc:"A new dish to look for when ordering.",pair,order,symbol:"",discovery:true});}
 let group:Slot='Breakfast';
 for(const row of extra.split('\n')){
  if(!row.includes('|')){group=row as Slot;continue}
@@ -162,7 +365,7 @@ function pairing(name:string,s:Slot){
  if(/rice|noodle|pasta|udon|potato/i.test(name))return 'Try leafy greens and tofu or beans alongside.';
  return 'Add vegetables and a side of rice or whole grain bread to suit your appetite.'
 }
-export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;dailyDrink?:boolean;dailyTreat?:boolean;};
+export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;discovery?:"Explore"|"Balanced"|"Familiar";treatsPerWeek?:number;dailyDrink?:boolean;dailyTreat?:boolean;};
 const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9一-鿿가-힣]+/g,' ').trim();
 const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1);
 export function available(city='Hangzhou'){
@@ -206,10 +409,13 @@ export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Pref
   const ranked=pool.map(({d,words,base})=>{
    let direct=0,shared=0,dc=0,sc=0;
    for(const e of hist){if(e.id===d.id){if(dc<4){direct+=e.v;dc++}}else if(sc<6&&words.some(w=>e.name.includes(w))){shared+=e.v*.13;sc++}if(dc>=4&&sc>=6)break;}
-   const family=signals(d).family,repeat=hist.some(e=>e.id===d.id&&e.date>=week[0])?.3:0;
-   return {d,score:hash(key+revision+d.id)*2+base-(slot!=="Snack"?Math.min(3,usedFamilies.get(family)||0)*.20:0)-repeat+(p.seedChoice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]===d.id?.35:0)+varietyAdjustment(d,other[key]||[],p)+learnAdjustment(d,recent)+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
+   const family=signals(d).family,novel=!favorites.has(d.id)&&!hist.some(e=>e.id===d.id),discovery=(p.discovery==="Explore"&&novel&&role!=="drink"&&role!=="treat"?.9+(d.discovery?.85:0):p.discovery==="Familiar"&&novel?-.45:0),repeat=hist.some(e=>e.id===d.id&&e.date>=week[0])?.3:0;
+   return {d,score:hash(key+revision+d.id)*2+base+discovery-(slot!=="Snack"?Math.min(3,usedFamilies.get(family)||0)*.20:0)-repeat+(p.seedChoice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]===d.id?.35:0)+varietyAdjustment(d,other[key]||[],p)+learnAdjustment(d,recent)+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
   }).sort((a,b)=>b.score-a.score);
-  const pick=ranked.find(x=>x.d.id===p.choice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)])||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];
+  const manual=ranked.find(x=>x.d.id===p.choice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]);
+  const exploreDay=p.discovery==="Explore"&&role!=="drink"&&role!=="treat"&&slot!=="Snack"&&(week.indexOf(key)+slots.indexOf(slot))%3!==0;
+  const discoveryPick=exploreDay?ranked.find(x=>x.d.discovery&&!used.has(x.d.id)&&!favorites.has(x.d.id)&&!hist.some(e=>e.id===x.d.id)&&x.score>=(ranked[0]?.score??0)-3):undefined;
+  const pick=manual||discoveryPick||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];
   result[key]=pick?[pick,...ranked.filter(x=>x!==pick)].slice(0,3).map(x=>x.d):[];
   if(pick){used.add(pick.d.id);const family=signals(pick.d).family;usedFamilies.set(family,(usedFamilies.get(family)||0)+1);}
  }

@@ -73,3 +73,15 @@ test('intelligence differentiates dishes without inventing nutrition values',()=
  assert.ok(learnAdjustment(get('har'),[{dishId:'har',feedback:'Hard to find'}])<0);
  assert.equal(mealPattern([get('l2'),get('har')]).families,2);
 });
+import {treatSuggestionDay} from '../lib/intelligence.ts';
+test('discovery mode introduces new options while retaining manual choices',()=>{
+ const day='2026-12-28',prefs={city:'Hangzhou',heart:true,extra:true,likes:'tofu, mushroom, dumplings, shrimp',discovery:'Explore'};
+ const plan=wholeWeek(day,[],0,prefs),all=weekDates(day).flatMap(k=>slots.map(s=>plan[s][k][0]));
+ assert.ok(all.filter(d=>d.discovery).length>=5);
+ const chosen=wholeWeek(day,[],0,{...prefs,choice:{[day+'Lunch']:'har'}});
+ assert.equal(chosen.Lunch[day][0].id,'har');
+});
+test('dessert suggestion schedule is optional and matches preference',()=>{
+ const week=weekDates('2026-12-28');
+ for(const n of [0,1,2,7])assert.equal(week.filter(d=>treatSuggestionDay(d,n)).length,n);
+});
