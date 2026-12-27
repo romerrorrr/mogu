@@ -1,5 +1,5 @@
 export type Slot="Breakfast"|"Lunch"|"Dinner"|"Snack";
-export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string};
+export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean};
 export const slots: Slot[]=["Breakfast","Lunch","Dinner","Snack"];
 export const dishes:Dish[]=[
 {id:"b1",name:"Egg & avocado toast",local:"牛油果鸡蛋吐司",slot:"Breakfast",desc:"A satisfying café breakfast.",tag:"Café",pair:"Add fruit or yogurt if you want more.",order:"Ask for sauce on the side if needed.",symbol:"🥑"},
@@ -105,6 +105,47 @@ gar|Chickpea stew|Potaje de garbanzos|Madrid
 esc|Roasted vegetables on toast|Torrada d’escalivada|Barcelona
 long|Longjing shrimp|龙井虾仁|Hangzhou
 scallion|Scallion oil noodles|葱油拌面|Shanghai`;
+// Additional generic dishes commonly found in Chinese restaurants and cafés.
+const chinaMenu: Array<[string,string,string,Slot,boolean?]> = [
+ ["avocado-egg-sandwich","Hot avocado & egg sandwich","厚蛋牛油果热压三明治","Breakfast"],
+ ["pumpkin-congee","Pumpkin millet congee","南瓜小米粥","Breakfast"],
+ ["meicai-flatbread","Preserved vegetable flatbread","梅干菜烧饼","Breakfast"],
+ ["mantou","Steamed mantou buns","馒头","Breakfast"],
+ ["youtiao","Youtiao dough sticks","油条","Breakfast",true],
+ ["celery-dumplings","Celery & pork dumplings","芹菜鲜肉饺","Lunch"],
+ ["mushroom-chestnut-dumplings","Shiitake, water chestnut & pork dumplings","冬菇马蹄鲜肉饺","Lunch"],
+ ["shrimp-shengjian","Pan-fried shrimp shengjian","鲜虾生煎","Lunch",true],
+ ["pork-shengjian","Classic pork shengjian","鲜肉生煎","Lunch",true],
+ ["malatang-tofu","Mushroom & tofu malatang","菌菇豆腐麻辣烫","Dinner"],
+ ["hunan-beef","Hunan stir-fried beef","湘式小炒牛肉","Dinner",true],
+ ["sweet-sour-pork","Sweet-and-sour pork","糖醋里脊","Dinner",true],
+ ["tomato-beef-hotpot","Tomato beef hot pot","番茄肥牛火锅","Dinner"],
+ ["cheeseburger","Double cheeseburger","双层芝士牛肉堡","Lunch",true],
+ ["cheese-riceball","Cheese rice ball","芝士饭团","Lunch",true],
+ ["oden","Oden","关东煮","Dinner"],
+ ["porcini-hotpot","Yunnan porcini mushroom hot pot","云南牛肝菌火锅","Dinner"],
+ ["lamb-skewers","Xinjiang grilled lamb skewers","新疆烤羊肉串","Dinner",true],
+ ["crab-xiaolongbao","Crab xiaolongbao","纯蟹粉小笼","Lunch"],
+ ["sashimi","Sashimi assortment","生鱼片","Lunch"],
+ ["sushi-set","Sushi assortment","寿司拼盘","Dinner"],
+ ["rice-green-tea","Sticky-rice green tea","糯米香绿茶","Snack"],
+ ["melon-oolong","Melon oolong tea","甜瓜乌龙","Snack"],
+ ["boba-tea-jelly","Milk tea with tapioca & jelly","波霸奶茶 茶冻","Snack"],
+ ["pistachio-yogurt","Pistachio sticky-rice yogurt shake","开心果白糯米酸奶奶昔","Snack",true],
+ ["sesame-milk","Black sesame milk dessert","黑芝麻炖牛奶","Snack",true],
+ ["osmanthus-rice-cake","Osmanthus rice cake","桂花米糕","Snack",true],
+ ["sticky-rice-cake","Sticky rice cake","糯米糕","Snack",true],
+ ["yellow-rice-cake","Yellow millet rice cake","黄米糕","Snack",true],
+ ["egg-waffle","Hong Kong egg waffle","鸡蛋仔","Snack",true],
+ ["osmanthus-pastry","Osmanthus pastry","桂花酥","Snack",true],
+ ["dubai-cookie","Pistachio chocolate cookie","迪拜巧克力曲奇","Snack",true],
+ ["jasmine-icecream","Jasmine milk ice cream","茉莉牛乳冰淇淋","Snack",true],
+ ["rice-gelato","Rice gelato","大米冰淇淋","Snack",true]
+];
+for(const [id,name,local,slot,occasion] of chinaMenu){
+ regions.set(id,"China");names.set(id,[local,name]);
+ dishes.push({id,name,local,slot,occasion,desc:"Look for this dish by its local name.",tag:slot==="Snack"?"Tea & sweets":"Chinese",pair:pairing(name,slot),order:"Confirm ingredients and preparation with the restaurant.",symbol:""});
+}
 let group:Slot='Breakfast';
 for(const row of extra.split('\n')){
  if(!row.includes('|')){group=row as Slot;continue}
@@ -120,7 +161,7 @@ function pairing(name:string,s:Slot){
  if(/rice|noodle|pasta|udon|potato/i.test(name))return 'Try leafy greens and tofu or beans alongside.';
  return 'Add vegetables and a side of rice or whole grain bread to suit your appetite.'
 }
-export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean};
+export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[]};
 const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9一-鿿가-힣]+/g,' ').trim();
 const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1);
 export function available(city='Hangzhou'){
@@ -144,26 +185,36 @@ export function reason(d:Dish,p:Preferences){
 const text=(d:Dish)=>norm([d.name,d.local,d.tag,d.desc].join(' '));
 export function excluded(d:Dish,p:Preferences){return terms(p.avoid).some(t=>text(d).includes(t))}
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;return (h>>>0)/4294967296}
-export function options(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={}){
- const pool=available(p.city).filter(d=>d.slot===slot&&!excluded(d,p)).map(d=>terms(p.avoid).some(t=>norm(d.pair).includes(t))?{...d,pair:'Choose a side you enjoy and confirm its ingredients.'}:d);
- const likes=terms(p.likes),week=weekDates(date),used=new Set<string>();
- const history=entries.filter(e=>!e.journalOnly&&e.date<date).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>({date:e.date,d:e.dishId?dishes.find(d=>d.id===e.dishId):matchedDish(e.name,e.slot),v:({'Loved':2,'Liked':1,'Okay':0,'Not for me':-5})[e.rating]||0})).filter(e=>e.d);
+const byId=new Map(dishes.map(d=>[d.id,d]));
+const normalizedNames=new Map(dishes.map(d=>[d.id,norm(d.name)]));
+const relatedWords=new Map(dishes.map(d=>[d.id,normalizedNames.get(d.id)!.split(" ").filter(t=>t.length>3&&!["with","rice","vegetable"].includes(t))]));
+// Rank each slot once for the entire week; normalize history and dish names only once.
+export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={}):Record<string,Dish[]>{
+ const avoid=terms(p.avoid),likes=terms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),result:Record<string,Dish[]>={};
+ const heart=p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||"");
+ const pool=available(p.city).filter(d=>d.slot===slot&&!avoid.some(t=>text(d).includes(t))).map(d=>{
+  const txt=text(d),words=relatedWords.get(d.id)||[],base=Math.min(2,likes.filter(t=>txt.includes(t)).length)*1.1+(favorites.has(d.id)?0.55:0)+(heart?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==="Supermarket"&&d.tag==="Supermarket"?1:0)-(d.occasion&&heart?.8:0);
+  return {d:avoid.some(t=>norm(d.pair).includes(t))?{...d,pair:"Choose a side you enjoy and confirm its ingredients."}:d,words,base};
+ });
+ const history=entries.filter(e=>!e.journalOnly&&e.date<=week[6]).slice().sort((a,b)=>b.date.localeCompare(a.date)).flatMap(e=>{
+  const d=e.dishId?byId.get(e.dishId):matchedDish(e.name,e.slot);return d?[{date:e.date,id:d.id,name:normalizedNames.get(d.id)||norm(d.name),v:({"Loved":2,"Liked":1,"Okay":0,"Not for me":-5})[e.rating]||0}]:[];
+ });
+ // Compute the direct and related feedback only once per dish per week day.
  for(const key of week){
- const hist=history.filter(e=>e.date<key);
- const ranked=pool.map(d=>{
- const words=norm(d.name).split(' ').filter(t=>t.length>3&&!['with','rice','vegetable'].includes(t));
- const direct=hist.filter(e=>e.d.id===d.id).slice(0,4);
- const shared=hist.filter(e=>e.d.id!==d.id&&words.some(w=>norm(e.d.name).includes(w))).slice(0,6);
- const score=hash(key+revision+d.id)*2+Math.min(2,likes.filter(t=>text(d).includes(t)).length)*1.1+Math.max(-6,Math.min(2,direct.reduce((a,e)=>a+e.v,0)))+Math.max(-1,Math.min(1,shared.reduce((a,e)=>a+e.v*.13,0)))+((p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||''))?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==='Supermarket'&&d.tag==='Supermarket'?1:0);
- return {d,score}
- }).sort((a,b)=>b.score-a.score);
- const fresh=ranked.filter(x=>!used.has(x.d.id)&&x.score>-2);
- const pick=ranked.find(x=>x.d.id===p.choice?.[key+slot])||fresh[0]||ranked[0];
- if(!pick)return [];
- if(key===date)return [pick,...ranked.filter(x=>x!==pick)].slice(0,3).map(x=>x.d);
- used.add(pick.d.id)
+  const hist=history.filter(e=>e.date<key);
+  const ranked=pool.map(({d,words,base})=>{
+   let direct=0,shared=0,dc=0,sc=0;
+   for(const e of hist){if(e.id===d.id){if(dc<4){direct+=e.v;dc++}}else if(sc<6&&words.some(w=>e.name.includes(w))){shared+=e.v*.13;sc++}if(dc>=4&&sc>=6)break;}
+   return {d,score:hash(key+revision+d.id)*2+base+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
+  }).sort((a,b)=>b.score-a.score);
+  const pick=ranked.find(x=>x.d.id===p.choice?.[key+slot])||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];
+  result[key]=pick?[pick,...ranked.filter(x=>x!==pick)].slice(0,3).map(x=>x.d):[];
+  if(pick)used.add(pick.d.id);
  }
- return []
+ return result;
+}
+export function options(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={}){
+ return planWeek(date,slot,entries,revision,p)[date]||[];
 }
 
 // Local nearest-neighbour classifier. User-confirmed examples stay in the journal.
@@ -179,12 +230,13 @@ function cosine(a:Set<string>,b:Set<string>){
  for(const t of a)if(b.has(t))common++;
  return common/Math.sqrt((a.size||1)*(b.size||1))
 }
-const examples=dishes.flatMap(d=>[d.name,d.local,...(names.get(d.id)||[]),...(aliases[d.id]||[])].map(t=>({id:d.id,v:features(t)})));
+let examples: {id:string;v:Set<string>}[]|undefined;
+const getExamples=()=>examples??=dishes.flatMap(d=>[d.name,d.local,...(names.get(d.id)||[]),...(aliases[d.id]||[])].map(t=>({id:d.id,v:features(t)})));
 export function interpret(input:string,history:Entry[]){
  const query=features(input);if(!query.size)return [];
  const scores=new Map<string,number>();
  const add=(id:string,n:number)=>scores.set(id,Math.max(scores.get(id)||0,n));
- for(const {id,v} of examples)add(id,cosine(query,v));
+ for(const {id,v} of getExamples())add(id,cosine(query,v));
  for(const e of history)if(e.dishId&&!e.journalOnly)add(e.dishId,cosine(query,features(e.name))*1.15);
  for(const d of matches(input))add(d.id,norm(d.name)===norm(input)?1.2:.62);
  return dishes.filter(d=>scores.get(d.id)>=.44).sort((a,b)=>scores.get(b.id)-scores.get(a.id)).slice(0,3)
