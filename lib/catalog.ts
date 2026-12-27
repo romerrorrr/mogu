@@ -24,9 +24,20 @@ export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;ra
 export function dateKey(d:Date){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 export function localDate(key:string){return new Date(key+"T12:00:00")}
 export function weekDates(date:string){const d=localDate(date); const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return Array.from({length:7},(_,i)=>{let n=new Date(d);n.setDate(d.getDate()+i);return dateKey(n)})}
-export function options(date:string,slot:Slot,entries:Entry[],revision=0){
+export type Preferences={likes?:string;avoid?:string};
+const normalize=(s:string)=>s.normalize("NFKC").toLowerCase().trim().replace(/\s+/g," ");
+const terms=(s?:string)=>(s||"").split(/[,;\n]/).map(normalize).filter(t=>t.length>1);
+export function matchedDish(name:string,slot:Slot){return dishes.find(d=>d.slot===slot&&[d.name,d.local].some(n=>normalize(n)===normalize(name)))}
+export function options(date:string,slot:Slot,entries:Entry[],revision=0,prefs:Preferences={}){
  const list=dishes.filter(d=>d.slot===slot);
  const seed=Math.floor(Date.UTC(...date.split("-").map((v,i)=>Number(v)-(i===1?1:0)) as [number,number,number])/86400000);
  const weights:Record<Rating,number>={"Loved":2,"Liked":1,"Okay":0,"Not for me":-4};
- return list.map((dish,i)=>({dish,score:((i+seed+revision)%list.length+list.length)%list.length * .8 + entries.filter(e=>e.dishId===dish.id&&e.date<date).slice(-5).reduce((n,e)=>n+weights[e.rating],0)})).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.dish);
+ const likes=terms(prefs.likes), avoid=terms(prefs.avoid);
+ return list.map((dish,i)=>{
+   const text=normalize([dish.name,dish.local,dish.desc,dish.tag].join(" "));
+   const likesBoost=Math.min(2,likes.filter(t=>text.includes(t)).length)*.7;
+   const avoids=avoid.some(t=>text.includes(t));
+   const feedback=entries.filter(e=>e.date<date&&e.slot===slot&&(e.dishId?e.dishId===dish.id:matchedDish(e.name,e.slot)?.id===dish.id)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-5).reduce((n,e)=>n+weights[e.rating],0);
+   return {dish,score:((i+seed+revision)%list.length+list.length)%list.length*.8+feedback+likesBoost-(avoids?12:0),avoids};
+ }).sort((a,b)=>Number(a.avoids)-Number(b.avoids)||b.score-a.score).slice(0,3).map(x=>x.dish);
 }
