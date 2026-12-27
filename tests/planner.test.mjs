@@ -48,3 +48,28 @@ test('saved menus still obey current avoid list',()=>{
  assert.equal(options('2026-12-28','Lunch',[],0,{choice})[0].id,'har');
  assert.ok(!options('2026-12-28','Lunch',[],0,{choice,avoid:'har gow'}).some(d=>d.id==='har'));
 });
+import {wholeWeek} from '../lib/catalog.ts';
+import {signals,foodAdvice,mealPattern,learnAdjustment,varietyAdjustment} from '../lib/intelligence.ts';
+test('whole week separates drinks and optional desserts from nourishing snacks',()=>{
+ const plan=wholeWeek('2026-12-27',[],0,{city:'Hangzhou',heart:true,extra:true});
+ for(const day of weekDates('2026-12-27')){
+  for(const [slot,role] of [['Snack','snack'],['Drink','drink'],['Treat','treat']]){
+   assert.ok(plan[slot][day].length>0);assert.ok(plan[slot][day].every(d=>signals(d).role===role));
+  }
+  assert.ok(slots.every(slot=>plan[slot][day].length>0));
+ }
+});
+test('a manual drink and meal choice are independent',()=>{
+ const day='2026-12-21',p={city:'Hangzhou',choice:{[day+'Drink']:'s2',[day+'Lunch']:'har',[day+'Snack']:'s1'}};
+ const plan=wholeWeek(day,[],0,p);
+ assert.equal(plan.Drink[day][0].id,'s2');assert.equal(plan.Lunch[day][0].id,'har');assert.equal(plan.Snack[day][0].id,'s1');
+});
+test('intelligence differentiates dishes without inventing nutrition values',()=>{
+ const get=id=>dishes.find(d=>d.id===id);
+ assert.ok(signals(get('malatang-tofu')).plant);assert.ok(signals(get('hunan-beef')).rich);
+ assert.ok(foodAdvice(get('s2'),{heart:true}).some(x=>x.includes('sugar')));
+ assert.ok(foodAdvice(get('l3'),{extra:true}).some(x=>x.includes('protein')));
+ assert.ok(varietyAdjustment(get('l1'),[get('har')],{heart:true})<varietyAdjustment(get('l2'),[get('har')],{heart:true}));
+ assert.ok(learnAdjustment(get('har'),[{dishId:'har',feedback:'Hard to find'}])<0);
+ assert.equal(mealPattern([get('l2'),get('har')]).families,2);
+});

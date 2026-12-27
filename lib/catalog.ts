@@ -1,3 +1,4 @@
+import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment} from "./intelligence.ts";
 export type Slot="Breakfast"|"Lunch"|"Dinner"|"Snack";
 export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean};
 export const slots: Slot[]=["Breakfast","Lunch","Dinner","Snack"];
@@ -22,7 +23,7 @@ export const dishes:Dish[]=[
 {id:"s3",name:"Edamame & fruit",local:"毛豆 · 水果",slot:"Snack",desc:"A simple supermarket snack.",tag:"Supermarket",pair:"Choose the amount that satisfies you.",order:"少盐 / Less salt",symbol:"🍇"},
 ];
 export type Rating="Loved"|"Liked"|"Okay"|"Not for me";
-export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;journalOnly?:boolean};
+export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;journalOnly?:boolean;kind?:"drink"|"treat";feedback?:string;portion?:string;cost?:number;currency?:string};
 export function dateKey(d:Date){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 export function localDate(key:string){return new Date(key+"T12:00:00")}
 export function weekDates(date:string){const d=localDate(date); const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return Array.from({length:7},(_,i)=>{let n=new Date(d);n.setDate(d.getDate()+i);return dateKey(n)})}
@@ -161,7 +162,7 @@ function pairing(name:string,s:Slot){
  if(/rice|noodle|pasta|udon|potato/i.test(name))return 'Try leafy greens and tofu or beans alongside.';
  return 'Add vegetables and a side of rice or whole grain bread to suit your appetite.'
 }
-export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[]};
+export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;dailyDrink?:boolean;dailyTreat?:boolean;};
 const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9一-鿿가-힣]+/g,' ').trim();
 const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1);
 export function available(city='Hangzhou'){
@@ -189,11 +190,11 @@ const byId=new Map(dishes.map(d=>[d.id,d]));
 const normalizedNames=new Map(dishes.map(d=>[d.id,norm(d.name)]));
 const relatedWords=new Map(dishes.map(d=>[d.id,normalizedNames.get(d.id)!.split(" ").filter(t=>t.length>3&&!["with","rice","vegetable"].includes(t))]));
 // Rank each slot once for the entire week; normalize history and dish names only once.
-export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={}):Record<string,Dish[]>{
- const avoid=terms(p.avoid),likes=terms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),result:Record<string,Dish[]>={};
+export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={},other:Record<string,Dish[]>={},role?:"drink"|"treat"|"snack"):Record<string,Dish[]>{
+ const avoid=terms(p.avoid),likes=terms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),usedFamilies=new Map<string,number>(),result:Record<string,Dish[]>={};
  const heart=p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||"");
- const pool=available(p.city).filter(d=>d.slot===slot&&!avoid.some(t=>text(d).includes(t))).map(d=>{
-  const txt=text(d),words=relatedWords.get(d.id)||[],base=Math.min(2,likes.filter(t=>txt.includes(t)).length)*1.1+(favorites.has(d.id)?0.55:0)+(heart?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==="Supermarket"&&d.tag==="Supermarket"?1:0)-(d.occasion&&heart?.8:0);
+ const pool=available(p.city).filter(d=>d.slot===slot&&(!role||signals(d).role===role)&&!avoid.some(t=>text(d).includes(t))).map(d=>{
+  const txt=text(d),words=relatedWords.get(d.id)||[],s=signals(d),base=Math.min(2,likes.filter(t=>txt.includes(t)).length)*1.1+(favorites.has(d.id)?0.55:0)+(heart?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==="Supermarket"&&d.tag==="Supermarket"?1:0)-(heart&&s.rich?1.45:0)+(heart&&s.fibre?.45:0)+(moreFood(p)&&s.protein&&s.starch?.45:0);
   return {d:avoid.some(t=>norm(d.pair).includes(t))?{...d,pair:"Choose a side you enjoy and confirm its ingredients."}:d,words,base};
  });
  const history=entries.filter(e=>!e.journalOnly&&e.date<=week[6]).slice().sort((a,b)=>b.date.localeCompare(a.date)).flatMap(e=>{
@@ -201,17 +202,23 @@ export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Pref
  });
  // Compute the direct and related feedback only once per dish per week day.
  for(const key of week){
-  const hist=history.filter(e=>e.date<key);
+  const hist=history.filter(e=>e.date<key),recent=entries.filter(e=>e.date<key).slice(-50).reverse();
   const ranked=pool.map(({d,words,base})=>{
    let direct=0,shared=0,dc=0,sc=0;
    for(const e of hist){if(e.id===d.id){if(dc<4){direct+=e.v;dc++}}else if(sc<6&&words.some(w=>e.name.includes(w))){shared+=e.v*.13;sc++}if(dc>=4&&sc>=6)break;}
-   return {d,score:hash(key+revision+d.id)*2+base+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
+   const family=signals(d).family,repeat=hist.some(e=>e.id===d.id&&e.date>=week[0])?.3:0;
+   return {d,score:hash(key+revision+d.id)*2+base-(slot!=="Snack"?Math.min(3,usedFamilies.get(family)||0)*.20:0)-repeat+(p.seedChoice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]===d.id?.35:0)+varietyAdjustment(d,other[key]||[],p)+learnAdjustment(d,recent)+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
   }).sort((a,b)=>b.score-a.score);
-  const pick=ranked.find(x=>x.d.id===p.choice?.[key+slot])||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];
+  const pick=ranked.find(x=>x.d.id===p.choice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)])||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];
   result[key]=pick?[pick,...ranked.filter(x=>x!==pick)].slice(0,3).map(x=>x.d):[];
-  if(pick)used.add(pick.d.id);
+  if(pick){used.add(pick.d.id);const family=signals(pick.d).family;usedFamilies.set(family,(usedFamilies.get(family)||0)+1);}
  }
  return result;
+}
+export function wholeWeek(date:string,entries:Entry[],revision=0,p:Preferences={}){
+ const prior:Record<string,Dish[]>={}, result:Record<string,Record<string,Dish[]>>={};
+ for(const slot of slots){const next=planWeek(date,slot,entries,revision,p,prior,slot==="Snack"?"snack":undefined);result[slot]=next;for(const [day,ds] of Object.entries(next)){if(ds[0]) (prior[day]??=[]).push(ds[0]);}}
+ result.Drink=planWeek(date,"Snack",entries,revision,p,prior,"drink");result.Treat=planWeek(date,"Snack",entries,revision,p,prior,"treat");return result;
 }
 export function options(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={}){
  return planWeek(date,slot,entries,revision,p)[date]||[];
