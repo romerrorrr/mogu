@@ -26,4 +26,4 @@
 .profile-setup{padding:16px}.profile-setup summary{display:flex;align-items:center;justify-content:space-between;gap:10px;font-family:Georgia,serif;font-size:24px;cursor:pointer;list-style:none}.profile-setup summary small{font-family:-apple-system,BlinkMacSystemFont,sans-serif;font-size:11px;text-decoration:underline;text-underline-offset:3px}.profile-setup-languages{display:flex;gap:8px;margin:12px 0}.profile-setup-languages button{border:1px solid #cbd8d0;padding:7px 12px;border-radius:18px;font-size:12px}.profile-setup-languages button[aria-pressed=true]{background:#285747;color:white;border-color:#285747}.setup-form{display:grid;gap:10px}.setup-form h3{margin:15px 0 3px;font-family:Georgia,serif;font-weight:500;font-size:20px}.setup-form textarea{min-height:70px}
 
 /* Preserve the header row below the browser/standalone safe area. */
-@media(max-width:540px){.header{--header-top:max(8px,env(safe-area-inset-top,0px))}}
+@media(max-width:540px){.header{--header-top:calc(env(safe-area-inset-top,0px) + 10px)}}

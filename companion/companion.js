@@ -6,7 +6,7 @@ import{PERSONALITIES}from'./personalities.js';
 export const PLACES={
  header:'.header',                 // se para sobre su borde de abajo
  nav:'.nav',navActive:'.nav .active', // barra de abajo: su casa en todas las vistas menos home
- hill:'.ambient',hillShape:{wide:1.24,top:34,below:80}, // la colina: elipse dibujada por .ambient:before
+ hill:'.ambient',hillShape:{wide:1.24,top:10,below:48}, // la colina: elipse dibujada por .ambient:before
  homeView:'today',                 // vista donde la casa es la colina
  sheet:'.sheet',plate:'.meal-bite', // hoja inferior y foto que se come al guardar
  day:'.day.active',card:'.tiles>.tile', // día elegido y tarjetas de comida (la primera es la activa)
