@@ -62,3 +62,6 @@
 
 .together-link{color:var(--accent);font-weight:650;min-height:44px}.together-page{display:grid;gap:14px}.together-page .intro{margin:4px 0}.together-setup{display:grid;gap:12px}.together-setup input:not([type=checkbox]){width:100%;min-width:0}.together-consent{display:flex;align-items:center;gap:10px;line-height:1.5}.together-tabs{display:flex;gap:6px;flex-wrap:wrap}.together-tabs button{flex:1;min-height:44px;border:1px solid var(--rule);border-radius:12px;padding:8px 6px;font-size:12px}.together-tabs button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}.together-status{color:var(--accent);font-size:12px}.together-dish{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:13px 0;border-top:1px solid var(--rule);gap:12px}.together-dish small{display:block;color:var(--sub);margin-top:4px}.together-results h2{margin:14px 0 8px}.together-results p{font-size:12px;color:var(--sub)}.together-profile{width:100%;margin-bottom:12px}
 .together-dish .food-photo,.together-dish .food-placeholder{width:60px;height:60px;flex:0 0 60px;object-fit:cover;border-radius:8px}.together-dish-label{flex:1;min-width:0}.together-dish strong{display:block}
+
+/* Read-only rows keep their colors while Week syncs. */
+.day-meal:disabled{opacity:1;cursor:default}
