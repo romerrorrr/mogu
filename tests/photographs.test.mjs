@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {dishes} from '../lib/catalog.ts';
-import {photoSources,photoPath} from '../lib/photo-index.ts';
+import {photoSources,photoPath,photoAttribution} from '../lib/photo-index.ts';
 test('all photographed dishes have a source and all three compressed WebP sizes',()=>{
  const assets=new Map();
  for(const file of readdirSync(new URL('../assets/food-photos/',import.meta.url)).filter(f=>/^pack-.*\.json$/.test(f))){
@@ -22,3 +22,14 @@ test('all photographed dishes have a source and all three compressed WebP sizes'
  assert.equal(assets.size,dishes.filter(d=>!d.photoPending).length*3);
 });
 
+
+test('all 35 expansion dishes have attributed photo assets',()=>{
+ const attributions=Object.values(photoAttribution);
+ assert.equal(attributions.length,35);
+ assert.equal(dishes.filter(d=>d.photoPending).length,0);
+ for(const c of attributions){
+  assert.ok(c.creator&&c.license&&c.note);
+  for(const source of [c,...(c.extraCredits||[])])assert.equal(new URL(source.source).protocol,'https:');
+ }
+ assert.equal(attributions.filter(c=>c.extraCredits?.length===1).length,4);
+});

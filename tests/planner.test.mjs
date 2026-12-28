@@ -104,3 +104,18 @@ test("caution filter applies even to manually selected and scheduled dishes",()=
  const day="2026-12-28",p={caution:"虾, shrimp",choice:{[day+"Lunch"]:"l1"},seedChoice:{[day+"Lunch"]:"l1"}};
  assert.ok(options(day,"Lunch",[],0,p).every(d=>d.id!=="l1"));
 });
+
+test("the exact saved salmon-avocado lunch stays ahead of changing suggestions",()=>{
+ const day="2026-12-28",key=day+"Lunch",salmon="salmon-avocado-bowl";
+ const p={city:"Hangzhou",seedChoice:{[key]:"l5"},discovery:"Explore",likes:"sweet potato noodles",favoriteIds:["sour-spicy-vermicelli"],choice:{[key]:salmon}};
+ for(const rev of [0,3,10])assert.equal(wholeWeek(day,[],rev,p).Lunch[day][0].id,salmon);
+ assert.equal(wholeWeek(day,[],3,{...p,city:"London"}).Lunch[day][0].id,salmon);
+ assert.notEqual(wholeWeek(day,[],0,{...p,avoid:"salmon"}).Lunch[day][0].id,salmon);
+ assert.notEqual(wholeWeek(day,[],0,{...p,choice:{}}).Lunch[day][0].id,salmon);
+});
+test("changing the other profile cannot change an individual's lunch",()=>{
+ const day="2026-12-28",mine={city:"Hangzhou",choice:{[day+"Lunch"]:"salmon-avocado-bowl"}};
+ const before=wholeWeek(day,[],0,mine).Lunch[day].map(d=>d.id);
+ togetherOptions("Hangzhou","Lunch",sharedScores(mine,[]),sharedScores({likes:"vermicelli",favoriteIds:["sour-spicy-vermicelli"]},[]));
+ assert.deepEqual(wholeWeek(day,[],0,mine).Lunch[day].map(d=>d.id),before);
+});

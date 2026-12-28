@@ -1,3 +1,4 @@
+import {photoSources} from "./photo-index.ts";
 import {chinaMenu as extraChinaMenu} from "./china-menu.ts";
 import type {MealRestaurant} from "./restaurants";
 import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment} from "./intelligence.ts";
@@ -362,7 +363,7 @@ for(const row of extra.split('\n')){
 }
 for(const [id,name,local,slot,tag,pair] of extraChinaMenu){
  regions.set(id,"China");
- names.set(id,[name,local]);dishes.push({id,name,local,slot,tag,pair,desc:"Look for this dish in restaurants or delivery; availability varies.",order:"确认配料、汤底和酱料 / Confirm ingredients, broth and sauces.",symbol:"",discovery:true,photoPending:true});
+ names.set(id,[name,local]);dishes.push({id,name,local,slot,tag,pair,desc:"Look for this dish in restaurants or delivery; availability varies.",order:"确认配料、汤底和酱料 / Confirm ingredients, broth and sauces.",symbol:"",discovery:true,photoPending:!photoSources[id]});
 }
 function pairing(name:string,s:Slot){
  if(s==='Snack')return 'Enjoy alongside your usual meals.';
@@ -412,13 +413,17 @@ export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Pref
  // Compute the direct and related feedback only once per dish per week day.
  for(const key of week){
   const hist=history.filter(e=>e.date<key),recent=entries.filter(e=>e.date<key).slice(-50).reverse();
+  const choiceKey=key+(role==="drink"?"Drink":role==="treat"?"Treat":slot);
+  const selectedId=p.choice?.[choiceKey];
   const ranked=pool.map(({d,words,base})=>{
    let direct=0,shared=0,dc=0,sc=0;
    for(const e of hist){if(e.id===d.id){if(dc<4){direct+=e.v;dc++}}else if(sc<6&&words.some(w=>e.name.includes(w))){shared+=e.v*.13;sc++}if(dc>=4&&sc>=6)break;}
    const family=signals(d).family,novel=!favorites.has(d.id)&&!hist.some(e=>e.id===d.id),discovery=(p.discovery==="Explore"&&novel&&role!=="drink"&&role!=="treat"?.9+(d.discovery?.85:0):p.discovery==="Familiar"&&novel?-.45:0),repeat=hist.some(e=>e.id===d.id&&e.date>=week[0])?.3:0;
    return {d,score:hash(key+revision+d.id)*2+base+discovery-(slot!=="Snack"?Math.min(3,usedFamilies.get(family)||0)*.20:0)-repeat+(p.seedChoice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]===d.id?.35:0)+varietyAdjustment(d,other[key]||[],p)+learnAdjustment(d,recent)+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
   }).sort((a,b)=>b.score-a.score);
-  const manual=ranked.find(x=>x.d.id===p.choice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]);
+  const explicit=selectedId?byId.get(selectedId):undefined;
+  const manual=ranked.find(x=>x.d.id===selectedId)||(explicit&&explicit.slot===slot&&(!role||signals(explicit).role===role)&&!excluded(explicit,p)
+   ?{d:avoid.some(t=>norm(explicit.pair).includes(t))?{...explicit,pair:"Choose a side you enjoy and confirm its ingredients."}:explicit,score:0}:undefined);
   const exploreDay=p.discovery==="Explore"&&role!=="drink"&&role!=="treat"&&slot!=="Snack"&&(week.indexOf(key)+slots.indexOf(slot))%3!==0;
   const discoveryPick=exploreDay?ranked.find(x=>x.d.discovery&&!used.has(x.d.id)&&!favorites.has(x.d.id)&&!hist.some(e=>e.id===x.d.id)&&x.score>=(ranked[0]?.score??0)-3):undefined;
   const pick=manual||discoveryPick||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];

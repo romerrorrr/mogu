@@ -1,5 +1,42 @@
 // Public, illustrative photos; never contains profile or journal information.
 export const photoSources:Record<string,string>={
+ "scallion-tofu": "https://www.flickr.com/photos/rooey/6047226695",
+ "seaweed-tofu": "https://www.flickr.com/photos/goblinbox/4747237034",
+ "celery-yuba": "https://www.flickr.com/photos/garysoup/13962196209",
+ "tomato-beef-rice": "https://www.flickr.com/photos/laurelfan/51347942",
+ "chaoshan-beef-noodle": "https://www.flickr.com/photos/25802865@N08/52620007061",
+ "chicken-wonton": "https://commons.wikimedia.org/wiki/File:Clear_Broth_Wontons.jpg",
+ "vegetable-shengjian": "https://commons.wikimedia.org/wiki/File:Mixed_mushroom_buns,_pan_fried_-_San_Francisco,_CA.jpg",
+ "beef-egg-sandwich": "https://www.flickr.com/photos/ultrakml/7955064434",
+ "bagel-eggs": "https://www.flickr.com/photos/anniemole/5923201034",
+ "tomato-bean-pasta": "https://www.flickr.com/photos/sporst/4265828991",
+ "puer-tea": "https://www.flickr.com/photos/teajournaling/2236407090",
+ "pear-walnuts": "https://commons.wikimedia.org/wiki/File:Nashi_pear.jpg",
+ "corn-yogurt": "https://commons.wikimedia.org/wiki/File:Boiled_sweet_corn_on_the_cob_in_Indonesia.jpg",
+ "citrus-nuts": "https://commons.wikimedia.org/wiki/File:Mandarin_Oranges_(Citrus_Reticulata).jpg",
+ "guava-yogurt": "https://commons.wikimedia.org/wiki/File:Guava_pink_fruit.jpg",
+
+ "mapo-tofu": "https://commons.wikimedia.org/wiki/File:Mabodoufu_with_rice.jpg",
+ "cucumber-egg": "https://commons.wikimedia.org/wiki/File:Scrambled_eggs_with_cucumbers.jpg",
+ "thai-tofu-curry": "https://commons.wikimedia.org/wiki/File:Tofu_curry_with_rice.jpg",
+ "berry-yogurt-bowl": "https://commons.wikimedia.org/wiki/File:Blueberry_Almond_Yogurt_Bowl.jpg",
+ "basil-chicken": "https://commons.wikimedia.org/wiki/File:Kao_Rad_Pad_Kra-pao_with_chicken_and_fried_egg_-_Unithai_2025-07-30.jpg",
+ "mushroom-cream-pasta": "https://commons.wikimedia.org/wiki/File:Creamy_Mushroom_Pasta.jpg",
+ "xinjiang-chicken-noodles": "https://commons.wikimedia.org/wiki/File:Dapanji_urumqi.jpg",
+ "xinjiang-lamb-rice": "https://commons.wikimedia.org/wiki/File:Polu.jpg",
+ "xinjiang-baked-bun": "https://commons.wikimedia.org/wiki/File:Uyghur_samsa.jpg",
+ "sour-spicy-vermicelli": "https://commons.wikimedia.org/wiki/File:Hot_and_sour_noodles_with_pork_intestines.jpg",
+ "vietnam-beef-pho": "https://commons.wikimedia.org/wiki/File:Pho-Beef-Noodles-2008.jpg",
+ "chicken-egg-wrap": "https://commons.wikimedia.org/wiki/File:Jianbing_on_plate.jpg",
+ "korean-beef-bibimbap": "https://commons.wikimedia.org/wiki/File:Hot_stone_pot_bibimbap_with_beef_(Bulgogi_dolsot_bibimbap)_-_Kogi_2023-10-16.jpg",
+ "soy-egg-side": "https://commons.wikimedia.org/wiki/File:Tea_eggs_1.jpg",
+ "black-coffee": "https://commons.wikimedia.org/wiki/File:Espresso_Americano.jpeg",
+ "white-tea": "https://commons.wikimedia.org/wiki/File:Frisch_aufgebr%C3%BChter_wei%C3%9Fer_Tee_Pai_Mu_Tan.jpg",
+ "bamboo-mushroom": "https://www.flickr.com/photos/8662972@N04/5874136002",
+ "sour-beef": "https://www.flickr.com/photos/68147320@N02/9442264318",
+ "xinjiang-beef-laghman": "https://www.flickr.com/photos/87117631@N00/19536353015",
+ "lotus-chicken": "https://www.flickr.com/photos/avlxyz/2436585154",
+
  "b1": "reference",
  "b2": "https://ecywang.com/pic/%E6%97%A9%E9%A4%90%E5%9B%BE%E7%89%87%E7%9C%9F%E5%AE%9E%E4%B8%AD%E5%BC%8F/",
  "b3": "https://thanhnien.vn/an-bua-sang-voi-mon-nay-giup-ban-nang-dong-ca-ngay-185260402233148538.htm",
@@ -143,3 +180,323 @@ export const photoSources:Record<string,string>={
  "hummus-pita": "https://www.tiendaopenkosher.com.ar/productos/hummus-open-kosher/"
 };
 export const photoPath=(id:string,size:192|320|640=320)=>"/food/v2/"+id+"-"+size+".webp";
+
+type PhotoCredit={title:string;source:string;creator:string;license:string;licenseUrl:string};
+export const photoAttribution:Record<string,PhotoCredit&{note:string;extraCredits?:PhotoCredit[]}> = {
+ "mapo-tofu": {
+  "title": "Mabodoufu with rice.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Mabodoufu_with_rice.jpg",
+  "creator": "Laitr Keiows",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "cucumber-egg": {
+  "title": "Scrambled eggs with cucumbers.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Scrambled_eggs_with_cucumbers.jpg",
+  "creator": "Zhou Yuji1028",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "thai-tofu-curry": {
+  "title": "Tofu curry with rice.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Tofu_curry_with_rice.jpg",
+  "creator": "Anna Korcheva",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "berry-yogurt-bowl": {
+  "title": "Blueberry Almond Yogurt Bowl.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Blueberry_Almond_Yogurt_Bowl.jpg",
+  "creator": "Sannidhishetty",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "A blueberry yogurt bowl with almond topping; toppings vary."
+ },
+ "basil-chicken": {
+  "title": "Kao Rad Pad Kra-pao with chicken and fried egg - Unithai 2025-07-30.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Kao_Rad_Pad_Kra-pao_with_chicken_and_fried_egg_-_Unithai_2025-07-30.jpg",
+  "creator": "Andy Li",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "mushroom-cream-pasta": {
+  "title": "Creamy Mushroom Pasta.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Creamy_Mushroom_Pasta.jpg",
+  "creator": "Sharon Chen",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "xinjiang-chicken-noodles": {
+  "title": "Dapanji urumqi.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Dapanji_urumqi.jpg",
+  "creator": "Pravit",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "note": "Photo shows the Dapanji chicken; noodles are not pictured."
+ },
+ "xinjiang-lamb-rice": {
+  "title": "Polu.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Polu.jpg",
+  "creator": "Mizu basyo at Japanese Wikipedia",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "xinjiang-baked-bun": {
+  "title": "Uyghur samsa.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Uyghur_samsa.jpg",
+  "creator": "Mizu basyo",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Illustrative Uyghur samsa; confirm the filling when ordering."
+ },
+ "sour-spicy-vermicelli": {
+  "title": "Hot and sour noodles with pork intestines.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Hot_and_sour_noodles_with_pork_intestines.jpg",
+  "creator": "Jpatokal",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Photo shows one version of hot-and-sour noodles; toppings and broth vary."
+ },
+ "vietnam-beef-pho": {
+  "title": "Pho-Beef-Noodles-2008.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Pho-Beef-Noodles-2008.jpg",
+  "creator": "Kham Tran - www.khamtran.com",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "chicken-egg-wrap": {
+  "title": "Jianbing on plate.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Jianbing_on_plate.jpg",
+  "creator": "Alwaleed Khaled",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "note": "Illustrative jianbing; chicken filling is not pictured."
+ },
+ "korean-beef-bibimbap": {
+  "title": "Hot stone pot bibimbap with beef (Bulgogi dolsot bibimbap) - Kogi 2023-10-16.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Hot_stone_pot_bibimbap_with_beef_(Bulgogi_dolsot_bibimbap)_-_Kogi_2023-10-16.jpg",
+  "creator": "Andy Li",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "soy-egg-side": {
+  "title": "Tea eggs 1.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Tea_eggs_1.jpg",
+  "creator": "Daniela Eftimova",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "The tea egg is pictured; soy milk is not."
+ },
+ "black-coffee": {
+  "title": "Espresso Americano.jpeg",
+  "source": "https://commons.wikimedia.org/wiki/File:Espresso_Americano.jpeg",
+  "creator": "User:Sameer.siddhanti",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "white-tea": {
+  "title": "Frisch aufgebrühter weißer Tee Pai Mu Tan.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Frisch_aufgebr%C3%BChter_wei%C3%9Fer_Tee_Pai_Mu_Tan.jpg",
+  "creator": "soultea.de/André Helbig",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "bamboo-mushroom": {
+  "title": "6月23日 青椒筍乾炒木耳香菇",
+  "source": "https://www.flickr.com/photos/8662972@N04/5874136002",
+  "creator": "Singzy",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "note": "The bamboo-shoot and mushroom stir-fry is pictured; rice is not."
+ },
+ "sour-beef": {
+  "title": "Tomato beef noodle soup",
+  "source": "https://www.flickr.com/photos/68147320@N02/9442264318",
+  "creator": "T.Tseng",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "note": "Illustrative tomato beef noodle soup; the stock and noodles can differ."
+ },
+ "xinjiang-beef-laghman": {
+  "title": "Laghman at Uyghur Taamliri",
+  "source": "https://www.flickr.com/photos/87117631@N00/19536353015",
+  "creator": "Gary Soup",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "lotus-chicken": {
+  "title": "炒莲藕 Stir-fried Lotus Root with Chicken",
+  "source": "https://www.flickr.com/photos/avlxyz/2436585154",
+  "creator": "avlxyz",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "note": "Illustrative photo; ingredients and portions can differ."
+ },
+ "scallion-tofu": {
+  "source": "https://www.flickr.com/photos/rooey/6047226695",
+  "title": "Stir Fried Tofu with Scallions",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "rooey",
+  "note": "Stir-fried tofu with scallions is pictured; rice is separate."
+ },
+ "seaweed-tofu": {
+  "source": "https://www.flickr.com/photos/goblinbox/4747237034",
+  "title": "How to make miso soup",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "goblinbox",
+  "note": "Illustrative tofu and seaweed soup; this version uses miso."
+ },
+ "celery-yuba": {
+  "source": "https://www.flickr.com/photos/garysoup/13962196209",
+  "title": "Celery and tofu skin at Xi An Gourmet",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "garysoup",
+  "note": "The celery and tofu skin are pictured; rice is separate."
+ },
+ "tomato-beef-rice": {
+  "source": "https://www.flickr.com/photos/laurelfan/51347942",
+  "title": "Beef and Tomato",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "creator": "laurelfan",
+  "note": "Tomato and beef stir-fry is pictured; rice is separate."
+ },
+ "chaoshan-beef-noodle": {
+  "source": "https://www.flickr.com/photos/25802865@N08/52620007061",
+  "title": "Beef Kway Teow Soup",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "25802865@N08",
+  "note": "Illustrative beef kway teow; broths and toppings vary."
+ },
+ "chicken-wonton": {
+  "title": "Clear Broth Wontons.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Clear_Broth_Wontons.jpg",
+  "creator": "ZhengZhou",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Wontons in clear broth are pictured. The filling is not visible."
+ },
+ "vegetable-shengjian": {
+  "title": "Mixed mushroom buns, pan fried - San Francisco, CA.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Mixed_mushroom_buns,_pan_fried_-_San_Francisco,_CA.jpg",
+  "creator": "Daderot",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "note": "Illustrative pan-fried mixed mushroom buns."
+ },
+ "beef-egg-sandwich": {
+  "source": "https://www.flickr.com/photos/ultrakml/7955064434",
+  "title": "Steak Sandwich at Morris Jones in Prahran",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "ultrakml",
+  "note": "Illustrative steak, egg and cheese sandwich; this version has additional toppings."
+ },
+ "bagel-eggs": {
+  "source": "https://www.flickr.com/photos/anniemole/5923201034",
+  "title": "Smoked Salmon, scrambled eggs on bagels",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "anniemole",
+  "note": "Bagel and scrambled eggs are pictured; the photographed version also has smoked salmon."
+ },
+ "tomato-bean-pasta": {
+  "source": "https://www.flickr.com/photos/sporst/4265828991",
+  "title": "Pasta fagioli with a tomato-olive sauce",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "sporst",
+  "note": "Illustrative pasta e fagioli with tomato sauce."
+ },
+ "puer-tea": {
+  "source": "https://www.flickr.com/photos/teajournaling/2236407090",
+  "title": "Yi Wu Millenial Tea Tree 357g 2006",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "creator": "teajournaling",
+  "note": "Brewed Yi Wu raw pu-erh. Infusion color can vary."
+ },
+ "pear-walnuts": {
+  "title": "Nashi pear.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Nashi_pear.jpg",
+  "creator": "Fir0002 (English Wikipedia)",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "note": "Two reference photos show the ingredients separately; this is not a plated dish.",
+  "extraCredits": [
+   {
+    "title": "Walnuts - whole and open with halved kernel.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Walnuts_-_whole_and_open_with_halved_kernel.jpg",
+    "creator": "Ivar Leidus",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+   }
+  ]
+ },
+ "corn-yogurt": {
+  "title": "Boiled sweet corn on the cob in Indonesia.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Boiled_sweet_corn_on_the_cob_in_Indonesia.jpg",
+  "creator": "Undeka 11",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Two reference photos show the ingredients separately; this is not a plated dish.",
+  "extraCredits": [
+   {
+    "title": "Yoghurt in bowl.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Yoghurt_in_bowl.jpg",
+    "creator": "Kris Miller from Issaquah",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+   }
+  ]
+ },
+ "citrus-nuts": {
+  "title": "Mandarin Oranges (Citrus Reticulata).jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Mandarin_Oranges_(Citrus_Reticulata).jpg",
+  "creator": "Joe Ravi",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "note": "Two reference photos show the ingredients separately; this is not a plated dish.",
+  "extraCredits": [
+   {
+    "title": "Liat Portal for Foodie Disorder - Mixed nuts and dried fruit.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Liat_Portal_for_Foodie_Disorder_-_Mixed_nuts_and_dried_fruit.jpg",
+    "creator": "HaJunkiyada",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+   }
+  ]
+ },
+ "guava-yogurt": {
+  "title": "Guava pink fruit.jpg",
+  "source": "https://commons.wikimedia.org/wiki/File:Guava_pink_fruit.jpg",
+  "creator": "Ivar Leidus",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "note": "Two reference photos show the ingredients separately; this is not a plated dish.",
+  "extraCredits": [
+   {
+    "title": "Yoghurt in bowl.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Yoghurt_in_bowl.jpg",
+    "creator": "Kris Miller from Issaquah",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0"
+   }
+  ]
+ }
+};
