@@ -1,3 +1,4 @@
+import type {MealRestaurant} from "./restaurants";
 import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment} from "./intelligence.ts";
 export type Slot="Breakfast"|"Lunch"|"Dinner"|"Snack";
 export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean;discovery?:boolean};
@@ -23,7 +24,7 @@ export const dishes:Dish[]=[
 {id:"s3",name:"Edamame & fruit",local:"毛豆 · 水果",slot:"Snack",desc:"A simple supermarket snack.",tag:"Supermarket",pair:"Choose the amount that satisfies you.",order:"少盐 / Less salt",symbol:"🍇"},
 ];
 export type Rating="Loved"|"Liked"|"Okay"|"Not for me";
-export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;journalOnly?:boolean;kind?:"drink"|"treat";feedback?:string;portion?:string;cost?:number;currency?:string};
+export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;restaurant?:MealRestaurant;journalOnly?:boolean;kind?:"drink"|"treat";feedback?:string;portion?:string;cost?:number;currency?:string};
 export function dateKey(d:Date){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 export function localDate(key:string){return new Date(key+"T12:00:00")}
 export function weekDates(date:string){const d=localDate(date); const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return Array.from({length:7},(_,i)=>{let n=new Date(d);n.setDate(d.getDate()+i);return dateKey(n)})}

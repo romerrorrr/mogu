@@ -47,3 +47,14 @@
  background:#dce9dc;color:#21483b;font-size:18px;font-weight:700
 }
 @media(prefers-reduced-motion:reduce){.saving-meal .meal-bite{clip-path:none!important}}
+
+.restaurant-fields label>span{color:var(--sub);font-weight:400}
+.restaurant-toggle{display:flex;align-items:center;gap:8px;min-height:44px}
+.restaurant-toggle input[type=checkbox]{margin:0}
+.restaurant-favorites summary{cursor:pointer;font-weight:650}
+.restaurant-favorites summary span{margin-left:4px;color:var(--sub);font-size:11px}
+.restaurant-favorites ul{list-style:none;margin:0;padding:0}
+.restaurant-favorites li{padding:9px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+.restaurant-favorites li:last-child{padding-bottom:0}
+.journal-restaurant{overflow-wrap:anywhere}
+.journal-restaurant span{color:var(--accent)}
