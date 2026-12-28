@@ -195,3 +195,24 @@ test("budget uses recent local prices only, and city boosts are not availability
  assert.ok(cityAffinity("Urumqi","Xinjiang")>cityAffinity("Zhuhai","Xinjiang"));
  assert.ok(cityAffinity("Zhuhai","Cantonese")>cityAffinity("Urumqi","Cantonese"));
 });
+
+
+import {indexWeekLogs,weekLogKey,weekMeal} from "../lib/week-view.ts";
+test("week uses a sticker for a similar linked meal, showing the actual name",()=>{
+ const planned=dishes.find(d=>d.id==="poke");
+ const entry={id:"sample",date:"2026-12-28",slot:"Lunch",dishId:planned.id,name:"Salmon salad with noodles",rating:"Liked",notes:""};
+ const presentation=weekMeal(planned,[entry]);
+ assert.equal(presentation.sticker,true);assert.equal(presentation.title,entry.name);
+ assert.equal(weekMeal(planned,[{...entry,name:planned.name}]).sticker,false);
+ assert.equal(weekMeal(planned,[{...entry,name:planned.local}]).sticker,false);
+ assert.equal(weekMeal(planned,[]).sticker,false);
+ assert.equal(weekMeal(planned,[{...entry,name:planned.name},{...entry,id:"other"}]).sticker,true);
+});
+test("week separates snack, drink and dessert logs and handles an unplanned meal",()=>{
+ const e={id:"sample",date:"2026-12-28",slot:"Snack",name:"Tea",rating:"Okay",notes:""};
+ const l=indexWeekLogs([e,{...e,id:"b",kind:"drink"},{...e,id:"c",kind:"treat"}]);
+ assert.equal(l.get(weekLogKey(e.date,"Snack")).length,1);
+ assert.equal(l.get(weekLogKey(e.date,"Drink"))[0].id,"b");
+ assert.equal(l.get(weekLogKey(e.date,"Treat"))[0].id,"c");
+ assert.equal(weekMeal(undefined,[e]).sticker,true);
+});

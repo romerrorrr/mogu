@@ -65,3 +65,13 @@
 
 /* Read-only rows keep their colors while Week syncs. */
 .day-meal:disabled{opacity:1;cursor:default}
+
+
+/* Small original editorial stamps: actual meals without an exact catalogue photo. */
+.meal-sticker{display:inline-grid;place-items:center;flex:none;aspect-ratio:1;min-width:0;border-radius:10px;background:#e4eee2;color:#315849;overflow:hidden;box-shadow:inset 0 0 0 1px #32583f21}
+.meal-sticker svg{width:85%;height:85%;display:block}
+.sticker-breakfast{background:#ece9d8;color:#70623f}.sticker-lunch{background:#dfebde;color:#315849}.sticker-dinner{background:#e1e6e3;color:#425951}.sticker-snack{background:#eee4e0;color:#79584c}.sticker-drink{background:#dcebea;color:#32625d}
+.cal-meal .meal-sticker{width:100%;height:100%;border-radius:5px}
+.day-meal>.meal-sticker{width:62px;height:62px}
+.day-extra{align-items:center}.day-extra-meal{display:flex;align-items:center;justify-content:flex-end;gap:8px;text-align:right;min-width:0}
+.day-extra-meal>.meal-sticker,.day-extra-meal>.food-photo{width:38px;height:38px;flex:none;border-radius:7px;object-fit:cover}
