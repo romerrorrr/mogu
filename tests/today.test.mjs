@@ -17,3 +17,34 @@ test("only a rolling deployment without the RPC uses the previous read path",()=
  assert.equal(isMissingSnapshot({code:"42501"}),false);
  assert.equal(isMissingSnapshot(null),false);
 });
+
+import {currentTodayPreview,saveTodayPreview} from "../lib/today-preview.ts";
+function memory(){
+ const data=new Map();
+ return {data,getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+}
+test("Today preview keeps only up to six dish IDs, replacing yesterday's preview",()=>{
+ const store=memory(),date="2026-12-28",uid="account-a";
+ const meals={Lunch:"salmon-avocado-bowl",Dinner:"long",Treat:"sweet-potato"};
+ saveTodayPreview(store,uid,date,{...meals,notes:"private",weight:73,profile:{city:"Zhuhai"}});
+ assert.deepEqual(currentTodayPreview(store,uid,date,()=>true),{uid,date,meals});
+ assert.ok(Buffer.byteLength([...store.data.values()][0])<1024);
+ saveTodayPreview(store,uid,"2026-12-29",{Lunch:"long"});
+ assert.equal(store.data.size,1);
+ assert.deepEqual(currentTodayPreview(store,uid,"2026-12-29",()=>true)?.meals,{Lunch:"long"});
+});
+test("a different day, account, or sign-out cannot read another menu",()=>{
+ for(const [viewer,now] of [["account-a","2026-12-29"],["account-b","2026-12-28"],[null,"2026-12-28"]]){
+  const store=memory();saveTodayPreview(store,"account-a","2026-12-28",{Lunch:"long"});
+  assert.equal(currentTodayPreview(store,viewer,now,()=>true),null);
+  assert.equal(store.data.size,0);
+ }
+});
+test("invalid or removed dishes and unavailable storage do not break Today",()=>{
+ const store=memory(),date="2026-12-28";
+ saveTodayPreview(store,"a",date,{Lunch:"long",Dinner:"removed",Breakfast:"<unsafe>"});
+ assert.deepEqual(currentTodayPreview(store,"a",date,id=>id==="long")?.meals,{Lunch:"long"});
+ const fail=()=>{throw Error("storage denied")};
+ assert.equal(currentTodayPreview({getItem:fail,removeItem:fail}, "a",date,()=>true),null);
+ assert.doesNotThrow(()=>saveTodayPreview({setItem:fail}, "a",date,{Lunch:"long"}));
+});
