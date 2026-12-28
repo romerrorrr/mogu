@@ -23,3 +23,7 @@ The service worker caches only public food photos and a static offline fallback.
 
 ## Verification
 Automated tests verify planner behavior, role separation, qualitative guidance, and all photo assets. Review on real devices and validate restaurant-specific information before relying on it.
+
+
+## Together
+The Today and Profile entry points open a shared-table planner. The first participant creates a 24-hour one-use code; the second consents and joins. Both can disconnect. Only numeric per-dish compatibility scores and filter results are exchanged, never raw questionnaires, medical notes, journal entries, email addresses or account IDs. Private functions validate membership and the invitation before sharing any scores. The planner ranks shared dishes by the lower of both scores first, then displays separate options if desired. Restaurant ingredients and availability must be confirmed. New Urumqi/Zhuhai entries with a photoPending flag deliberately show a text placeholder while real photographs are sourced.

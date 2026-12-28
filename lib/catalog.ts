@@ -1,7 +1,8 @@
+import {chinaMenu as extraChinaMenu} from "./china-menu.ts";
 import type {MealRestaurant} from "./restaurants";
 import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment} from "./intelligence.ts";
 export type Slot="Breakfast"|"Lunch"|"Dinner"|"Snack";
-export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean;discovery?:boolean};
+export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean;discovery?:boolean;photoPending?:boolean};
 export const slots: Slot[]=["Breakfast","Lunch","Dinner","Snack"];
 export const dishes:Dish[]=[
 {id:"b1",name:"Egg & avocado toast",local:"牛油果鸡蛋吐司",slot:"Breakfast",desc:"A satisfying café breakfast.",tag:"Café",pair:"Add fruit or yogurt if you want more.",order:"Ask for sauce on the side if needed.",symbol:"🥑"},
@@ -28,8 +29,8 @@ export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;ra
 export function dateKey(d:Date){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 export function localDate(key:string){return new Date(key+"T12:00:00")}
 export function weekDates(date:string){const d=localDate(date); const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return Array.from({length:7},(_,i)=>{let n=new Date(d);n.setDate(d.getDate()+i);return dateKey(n)})}
-export const cities=['Hangzhou','Shanghai','Seoul','Bogotá','Lisbon','London','Dublin','Madrid','Barcelona'];
-export const lang=(city='Hangzhou')=>[0,0,1,2,3,4,4,2,2][cities.indexOf(city)]??4;
+export const cities=['Hangzhou','Shanghai','Seoul','Bogotá','Lisbon','London','Dublin','Madrid','Barcelona','Urumqi','Zhuhai'];
+export const lang=(city='Hangzhou')=>[0,0,1,2,3,4,4,2,2,0,0][cities.indexOf(city)]??4;
 const regions=new Map<string,string>(), names=new Map<string,string[]>();
 const extra=`Breakfast
 eggwrap|Egg jianbing|鸡蛋煎饼
@@ -359,6 +360,10 @@ for(const row of extra.split('\n')){
  names.set(id,[local,...rest,name]);
  dishes.push({id,name,local,slot:group,desc:group==='Snack'?'A café or supermarket option.':'Look for this dish by its local name.',tag:regions.get(id)==='world'?'International':regions.get(id)!,pair:pairing(name,group),order:'Confirm ingredients and preparation with the restaurant.',symbol:''})
 }
+for(const [id,name,local,slot,tag,pair] of extraChinaMenu){
+ regions.set(id,"China");
+ names.set(id,[name,local]);dishes.push({id,name,local,slot,tag,pair,desc:"Look for this dish in restaurants or delivery; availability varies.",order:"确认配料、汤底和酱料 / Confirm ingredients, broth and sauces.",symbol:"",discovery:true,photoPending:true});
+}
 function pairing(name:string,s:Slot){
  if(s==='Snack')return 'Enjoy alongside your usual meals.';
  if(s==='Breakfast')return /toast|bread/i.test(name)?'Try fruit and yogurt or soy milk alongside.':'Pair with whole grain toast or nuts if you like.';
@@ -366,9 +371,9 @@ function pairing(name:string,s:Slot){
  if(/rice|noodle|pasta|udon|potato/i.test(name))return 'Try leafy greens and tofu or beans alongside.';
  return 'Add vegetables and a side of rice or whole grain bread to suit your appetite.'
 }
-export type Preferences={likes?:string;avoid?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;discovery?:"Explore"|"Balanced"|"Familiar";treatsPerWeek?:number;dailyDrink?:boolean;dailyTreat?:boolean;};
+export type Preferences={likes?:string;avoid?:string;caution?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;discovery?:"Explore"|"Balanced"|"Familiar";treatsPerWeek?:number;dailyDrink?:boolean;dailyTreat?:boolean;};
 const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9一-鿿가-힣]+/g,' ').trim();
-const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1);
+const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1||/[一-鿿]/.test(t));
 export function available(city='Hangzhou'){
  const l=lang(city);
  return dishes.filter(d=>{const r=regions.get(d.id)||'China';return r==='world'||r===city||(!l&&r==='China')}).map(d=>regions.get(d.id)==='world'?{...d,local:names.get(d.id)![l]}:d)
@@ -388,16 +393,16 @@ export function reason(d:Dish,p:Preferences){
  return [focus&&fibre.test(d.name)?'A source of dietary fibre.':focus&&plant.test(d.name)?'Includes plant protein or unsaturated fats.':'',(p.extra??/gain|subir/i.test(p.goals||''))&&d.slot!=='Snack'?'For a more substantial meal, add nuts, avocado or an extra side you enjoy.':''].filter(Boolean).join(' ')
 }
 const text=(d:Dish)=>norm([d.name,d.local,d.tag,d.desc].join(' '));
-export function excluded(d:Dish,p:Preferences){return terms(p.avoid).some(t=>text(d).includes(t))}
+export function excluded(d:Dish,p:Preferences){return terms([p.avoid,p.caution].filter(Boolean).join(",")).some(t=>text(d).includes(t))}
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;return (h>>>0)/4294967296}
 const byId=new Map(dishes.map(d=>[d.id,d]));
 const normalizedNames=new Map(dishes.map(d=>[d.id,norm(d.name)]));
 const relatedWords=new Map(dishes.map(d=>[d.id,normalizedNames.get(d.id)!.split(" ").filter(t=>t.length>3&&!["with","rice","vegetable"].includes(t))]));
 // Rank each slot once for the entire week; normalize history and dish names only once.
 export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={},other:Record<string,Dish[]>={},role?:"drink"|"treat"|"snack"):Record<string,Dish[]>{
- const avoid=terms(p.avoid),likes=terms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),usedFamilies=new Map<string,number>(),result:Record<string,Dish[]>={};
+ const avoid=terms([p.avoid,p.caution].filter(Boolean).join(",")),likes=terms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),usedFamilies=new Map<string,number>(),result:Record<string,Dish[]>={};
  const heart=p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||"");
- const pool=available(p.city).filter(d=>d.slot===slot&&(!role||signals(d).role===role)&&!avoid.some(t=>text(d).includes(t))).map(d=>{
+ const pool=available(p.city).filter(d=>d.slot===slot&&(!role||signals(d).role===role)&&!excluded(d,p)).map(d=>{
   const txt=text(d),words=relatedWords.get(d.id)||[],s=signals(d),base=Math.min(2,likes.filter(t=>txt.includes(t)).length)*1.1+(favorites.has(d.id)?0.55:0)+(heart?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==="Supermarket"&&d.tag==="Supermarket"?1:0)-(heart&&s.rich?1.45:0)+(heart&&s.fibre?.45:0)+(moreFood(p)&&s.protein&&s.starch?.45:0);
   return {d:avoid.some(t=>norm(d.pair).includes(t))?{...d,pair:"Choose a side you enjoy and confirm its ingredients."}:d,words,base};
  });
@@ -455,3 +460,4 @@ export function interpret(input:string,history:Entry[]){
  for(const d of matches(input))add(d.id,norm(d.name)===norm(input)?1.2:.62);
  return dishes.filter(d=>scores.get(d.id)>=.44).sort((a,b)=>scores.get(b.id)-scores.get(a.id)).slice(0,3)
 }
+

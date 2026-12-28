@@ -2,14 +2,14 @@ import type {Dish,Entry,Preferences,Slot} from "./catalog";
 // Qualitative dish-name estimates, not verified restaurant nutrition.
 export type Role="meal"|"snack"|"drink"|"treat";
 export type FoodSignals={role:Role;family:string;plant:boolean;fibre:boolean;protein:boolean;vegetable:boolean;starch:boolean;rich:boolean;salt:boolean;sweet:boolean;uncertain:boolean};
-const drinks=new Set(["s2","milk","riceTea","fruitTea","tea","rice-green-tea","melon-oolong","boba-tea-jelly","pistachio-yogurt"]);
+const drinks=new Set(["s2","milk","riceTea","fruitTea","tea","rice-green-tea","melon-oolong","boba-tea-jelly","pistachio-yogurt","black-coffee","white-tea","puer-tea"]);
 const treats=new Set(["black","sesame-milk","osmanthus-rice-cake","sticky-rice-cake","yellow-rice-cake","egg-waffle","osmanthus-pastry","dubai-cookie","jasmine-icecream","rice-gelato"]);
 export function signals(d:Dish):FoodSignals{
  const n=d.name.toLowerCase();
  const drink=drinks.has(d.id),treat=treats.has(d.id),role=drink?"drink":treat?"treat":d.slot==="Snack"?"snack":"meal";
  const plant=/tofu|soy|lentil|chickpea|edamame|bean|nut|avocado|sesame|peanut/.test(n);
  const fibre=/oat|lentil|chickpea|edamame|whole grain|red bean|nuts?|almond|walnut|pear|fruit|berries|apple|sweet potato/.test(n)&&!drink;
- const protein=/tofu|soy|lentil|chickpea|edamame|bean|egg|yogurt|shrimp|crab|salmon|sashimi|tuna|pork|beef|lamb|cheese|fish|prawn/.test(n);
+ const protein=/tofu|soy|lentil|chickpea|edamame|bean|egg|yogurt|shrimp|crab|salmon|sashimi|tuna|pork|beef|lamb|cheese|fish|prawn|chicken/.test(n);
  const vegetable=/vegetable|mushroom|asparagus|bok choy|lotus|tomato|celery|salad|greens|avocado|pumpkin|malatang/.test(n);
  const starch=/rice|noodle|soba|udon|pasta|bread|toast|sandwich|baozi|bun|mantou|dumpling|wonton|gow|congee|porridge|oat|cake|potato|jianbing|shengjian|shumai|xiaolongbao/.test(n);
  const family=/dumpling|wonton|gow|shengjian|shumai|xiaolongbao|dim sum|baozi/.test(n)?"dumplings":/soup|broth|congee|hot pot|malatang|oden|miso/.test(n)?"soup":/sushi|sashimi|maki|gimbap|poke/.test(n)?"sushi":/noodle|soba|udon|pasta/.test(n)?"noodles":/rice|bibimbap/.test(n)?"rice":/toast|sandwich|bread|omelette|egg/.test(n)?"café":plant?"plant":role==="meal"?d.tag:role;
@@ -51,16 +51,17 @@ export function learnAdjustment(d:Dish,entries:Entry[]){
  return linked.reduce((n,e)=>n+(e.feedback==="Too rich"?-.5:e.feedback==="Not filling"?-.25:e.feedback==="Hard to find"?-.7:e.feedback==="Would order again"?.35:0),0);
 }
 export function orderingHints(city:string){
- if(city==="Hangzhou"||city==="Shanghai")return {name:"Chinese",requests:["少放盐，酱汁分开。 / Less salt; sauce separately.","少放油，不要肥肉。 / Less oil; no fatty meat.","不要花椒，微辣。 / No numbing pepper; mildly spicy.","请问有没有色素、添加剂或过敏原？ / Any colorants, additives or allergens?"]};
+ if(["Hangzhou","Shanghai","Urumqi","Zhuhai"].includes(city))return {name:"Chinese",requests:["少放盐，酱汁分开。 / Less salt; sauce separately.","少放油，不要肥肉。 / Less oil; no fatty meat.","不要花椒，微辣。 / No numbing pepper; mildly spicy.","请问有没有色素、添加剂或过敏原？ / Any colorants, additives or allergens?"]};
  if(city==="Seoul")return {name:"Korean",requests:["소스는 따로 주세요. / Sauce separately.","덜 짜게 해 주세요. / Less salt, please.","알레르기 유발 성분이 있나요? / Any allergens?"]};
  if(city==="Lisbon")return {name:"Portuguese",requests:["Pouco sal, molho à parte. / Less salt; sauce separately.","Tem corantes ou alergénios? / Any colorants or allergens?"]};
  if(["Bogotá","Madrid","Barcelona"].includes(city))return {name:"Spanish",requests:["Con poca sal y la salsa aparte. / Less salt; sauce separately.","¿Lleva colorantes o alérgenos? / Any colorants or allergens?"]};
  return {name:"English",requests:["Sauce on the side, please.","Could you use less salt?","Does this contain colorants or allergens?"]};
 }
-export function currencyFor(city:string){return ["Hangzhou","Shanghai"].includes(city)?"CNY":city==="Seoul"?"KRW":city==="Bogotá"?"COP":city==="London"?"GBP":"EUR"}
+export function currencyFor(city:string){return ["Hangzhou","Shanghai","Urumqi","Zhuhai"].includes(city)?"CNY":city==="Seoul"?"KRW":city==="Bogotá"?"COP":city==="London"?"GBP":"EUR"}
 // Optional dessert suggestions, not a limit on what someone may eat.
 export function treatSuggestionDay(day:string,count=2){
  const index=(new Date(day+"T12:00:00").getDay()+6)%7;
  const preference=[5,2,0,4,1,6,3];
  return preference.slice(0,Math.max(0,Math.min(7,Math.round(count)))).includes(index);
 }
+

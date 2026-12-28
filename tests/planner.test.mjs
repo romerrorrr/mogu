@@ -85,3 +85,22 @@ test('dessert suggestion schedule is optional and matches preference',()=>{
  const week=weekDates('2026-12-28');
  for(const n of [0,1,2,7])assert.equal(week.filter(d=>treatSuggestionDay(d,n)).length,n);
 });
+
+
+import {sharedScores,togetherOptions,BLOCKED} from "../lib/together.ts";
+test("new Chinese cities and meals are supported",()=>{for(const city of ["Zhuhai","Urumqi","Hangzhou"]){assert.ok(available(city).some(d=>d.id==="xinjiang-beef-laghman"));assert.ok(available(city).some(d=>d.id==="mapo-tofu"))}});
+test("shared suggestions respect both exclusions and current city",()=>{
+ const mine=sharedScores({likes:"tofu",avoid:"pork",heart:true},[]);
+ const their=sharedScores({likes:"dumplings",caution:"shrimp,fish,虾",extra:true},[]);
+ assert.equal(their.l1,BLOCKED);
+ const r=togetherOptions("Hangzhou","Lunch",mine,their);
+ assert.ok(r.shared.length>0);
+ assert.ok(r.shared.every(d=>mine[d.id]!==BLOCKED&&their[d.id]!==BLOCKED));
+ assert.ok(r.mine.every(d=>mine[d.id]!==BLOCKED));
+ assert.ok(r.theirs.every(d=>their[d.id]!==BLOCKED));
+ assert.deepEqual(togetherOptions("Hangzhou","Lunch",mine,{}).shared,[]);
+});
+test("caution filter applies even to manually selected and scheduled dishes",()=>{
+ const day="2026-12-28",p={caution:"虾, shrimp",choice:{[day+"Lunch"]:"l1"},seedChoice:{[day+"Lunch"]:"l1"}};
+ assert.ok(options(day,"Lunch",[],0,p).every(d=>d.id!=="l1"));
+});

@@ -1,7 +1,7 @@
 "use client";
 import {useState} from "react";
 import {cities} from "../lib/catalog";
-type SetupProfile={city:string;mode:string;likes:string;avoid:string;goals:string;heart?:boolean;extra?:boolean;dailyDrink?:boolean;dailyTreat?:boolean;treatsPerWeek?:number;discovery?:"Explore"|"Balanced"|"Familiar";details?:Record<string,string>;health?:Record<string,string>;onboarded?:boolean;profileLanguage?:"en"|"zh"};
+type SetupProfile={city:string;mode:string;likes:string;avoid:string;caution?:string;goals:string;heart?:boolean;extra?:boolean;dailyDrink?:boolean;dailyTreat?:boolean;treatsPerWeek?:number;discovery?:"Explore"|"Balanced"|"Familiar";details?:Record<string,string>;health?:Record<string,string>;onboarded?:boolean;profileLanguage?:"en"|"zh"};
 const prompts=[
  ["Typical meals","What do you usually eat for breakfast, lunch, dinner and snacks?","平时的早餐、午餐、晚餐和零食通常都吃些什么？"],
  ["Favorite dishes and cuisines","Favorite dishes, cuisines, ingredients and drinks? Include local names if useful.","最喜欢的菜品、料理、食材和饮品？可以直接写中文菜名。"],
@@ -15,7 +15,7 @@ const prompts=[
  ["Health context (optional)","Any health goals, clinician guidance, or relevant results you want to keep privately?","有什么健康目标、医生建议或想私下记录的检查结果？（选填）"],
  ["Activity and strength training","Typical activity and any fitness goals or preferences?","平时活动量如何？有没有运动习惯或想实现的体能目标？"]
 ] as const;
-const zhCities=["杭州","上海","首尔","波哥大","里斯本","伦敦","都柏林","马德里","巴塞罗那"];
+const zhCities=["杭州","上海","首尔","波哥大","里斯本","伦敦","都柏林","马德里","巴塞罗那","乌鲁木齐","珠海"];
 export default function ProfileSetup({profile,onSave,disabled=false}:{profile:SetupProfile;onSave:(data:FormData)=>void;disabled?:boolean}){
  const [language,setLanguage]=useState<"en"|"zh">(profile.profileLanguage||"en");
  const zh=language==="zh",t=(a:string,b:string)=>zh?b:a;
@@ -28,6 +28,7 @@ export default function ProfileSetup({profile,onSave,disabled=false}:{profile:Se
  <label>{t("Goals (optional)","饮食和健康目标（选填）")}<textarea name="goals" defaultValue={profile.goals} placeholder={t("Enjoy food, feel satisfied, eat more variety…","享受美食、吃得满足、增加饮食多样性……")}/></label>
  <label>{t("Foods you love, separated by commas","喜欢的食物，用逗号分隔")}<textarea name="likes" defaultValue={profile.likes} placeholder={t("Tofu, dumplings, rice…","豆腐，饺子，米饭……")}/></label>
  <label>{t("Foods to avoid, separated by commas","不吃或想避免的食材，用逗号分隔")}<textarea name="avoid" defaultValue={profile.avoid}/></label>
+ <label>{t("Possible food reaction triggers (keep out of automatic suggestions)","可能引起食物反应的食材（不自动推荐）")}<textarea name="caution" defaultValue={profile.caution||""}/></label>
  <p className="muted">{t("Dish-name filters cannot verify allergies or ingredients. Confirm with staff.","菜名筛选无法确认过敏原或具体配料，请向商家核实。")}</p>
  <label>{t("How much variety?","喜欢尝试新菜吗？")}<select name="discovery" defaultValue={profile.discovery||"Balanced"}><option value="Balanced">{t("Balanced","熟悉和新菜各有一些")}</option><option value="Explore">{t("Explore","多尝试新菜")}</option><option value="Familiar">{t("Familiar","以熟悉的菜为主")}</option></select></label>
  <label><input type="checkbox" name="heart" defaultChecked={profile.heart??/cholesterol|colesterol|ldl/i.test(profile.goals)}/>{t("Prioritize fibre and plant protein","优先推荐富含膳食纤维和植物蛋白的食物")}</label>
@@ -40,3 +41,4 @@ export default function ProfileSetup({profile,onSave,disabled=false}:{profile:Se
  <button type="submit" disabled={disabled} className="primary">{t("Save my food profile","保存我的饮食档案")}</button>
  </form></details>
 }
+
