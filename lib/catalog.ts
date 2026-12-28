@@ -1,7 +1,8 @@
+import {avoidTerms,foodTerms,foodMatches,normalizeFood,matchesAny,historyNewest,budgetForDay,knownCosts,pricePreference,cityAffinity} from "./preferences.ts";
 import {photoSources} from "./photo-index.ts";
 import {chinaMenu as extraChinaMenu} from "./china-menu.ts";
 import type {MealRestaurant} from "./restaurants";
-import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment} from "./intelligence.ts";
+import {signals,foodAdvice,heartFocus,moreFood,learnAdjustment,varietyAdjustment,goalAdjustment,currencyFor} from "./intelligence.ts";
 export type Slot="Breakfast"|"Lunch"|"Dinner"|"Snack";
 export type Dish={id:string;name:string;local:string;slot:Slot;desc:string;tag:string;pair:string;order:string;symbol:string;occasion?:boolean;discovery?:boolean;photoPending?:boolean};
 export const slots: Slot[]=["Breakfast","Lunch","Dinner","Snack"];
@@ -26,7 +27,7 @@ export const dishes:Dish[]=[
 {id:"s3",name:"Edamame & fruit",local:"毛豆 · 水果",slot:"Snack",desc:"A simple supermarket snack.",tag:"Supermarket",pair:"Choose the amount that satisfies you.",order:"少盐 / Less salt",symbol:"🍇"},
 ];
 export type Rating="Loved"|"Liked"|"Okay"|"Not for me";
-export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;restaurant?:MealRestaurant;journalOnly?:boolean;kind?:"drink"|"treat";feedback?:string;portion?:string;cost?:number;currency?:string};
+export type Entry={id:string;date:string;slot:Slot;dishId?:string;name:string;rating:Rating;notes:string;restaurant?:MealRestaurant;journalOnly?:boolean;kind?:"drink"|"treat";feedback?:string;portion?:string;cost?:number;currency?:string;city?:string;loggedAt?:string};
 export function dateKey(d:Date){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 export function localDate(key:string){return new Date(key+"T12:00:00")}
 export function weekDates(date:string){const d=localDate(date); const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return Array.from({length:7},(_,i)=>{let n=new Date(d);n.setDate(d.getDate()+i);return dateKey(n)})}
@@ -372,9 +373,8 @@ function pairing(name:string,s:Slot){
  if(/rice|noodle|pasta|udon|potato/i.test(name))return 'Try leafy greens and tofu or beans alongside.';
  return 'Add vegetables and a side of rice or whole grain bread to suit your appetite.'
 }
-export type Preferences={likes?:string;avoid?:string;caution?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;discovery?:"Explore"|"Balanced"|"Familiar";treatsPerWeek?:number;dailyDrink?:boolean;dailyTreat?:boolean;};
+export type Preferences={likes?:string;avoid?:string;caution?:string;city?:string;mode?:string;goals?:string;choice?:Record<string,string>;heart?:boolean;extra?:boolean;favoriteIds?:string[];seedChoice?:Record<string,string>;health?:Record<string,string>;discovery?:"Explore"|"Balanced"|"Familiar";treatsPerWeek?:number;dailyDrink?:boolean;dailyTreat?:boolean;};
 const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9一-鿿가-힣]+/g,' ').trim();
-const terms=(s='')=>s.split(/[,;\n]/).map(norm).filter(t=>t.length>1||/[一-鿿]/.test(t));
 export function available(city='Hangzhou'){
  const l=lang(city);
  return dishes.filter(d=>{const r=regions.get(d.id)||'China';return r==='world'||r===city||(!l&&r==='China')}).map(d=>regions.get(d.id)==='world'?{...d,local:names.get(d.id)![l]}:d)
@@ -391,44 +391,65 @@ const fibre=/oat|lentil|chickpea|whole grain|beans|edamame/i;
 const plant=/tofu|soy|almond|walnut|nuts|avocado|peanut/i;
 export function reason(d:Dish,p:Preferences){
  const focus=p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||'');
- return [focus&&fibre.test(d.name)?'A source of dietary fibre.':focus&&plant.test(d.name)?'Includes plant protein or unsaturated fats.':'',(p.extra??/gain|subir/i.test(p.goals||''))&&d.slot!=='Snack'?'For a more substantial meal, add nuts, avocado or an extra side you enjoy.':''].filter(Boolean).join(' ')
+ return [focus&&fibre.test(d.name)?'A source of dietary fibre.':focus&&plant.test(d.name)?'Includes plant protein or unsaturated fats.':'',moreFood(p)&&d.slot!=='Snack'?'For a more substantial meal, add nuts, avocado or an extra side you enjoy.':''].filter(Boolean).join(' ')
 }
-const text=(d:Dish)=>norm([d.name,d.local,d.tag,d.desc].join(' '));
-export function excluded(d:Dish,p:Preferences){return terms([p.avoid,p.caution].filter(Boolean).join(",")).some(t=>text(d).includes(t))}
+const text=(d:Dish)=>normalizeFood([d.name,d.local,d.tag,d.desc].join(' '));
+export function excluded(d:Dish,p:Preferences){return avoidTerms(p).some(t=>foodMatches(text(d),t))}
 function hash(s:string){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>16;return (h>>>0)/4294967296}
 const byId=new Map(dishes.map(d=>[d.id,d]));
 const normalizedNames=new Map(dishes.map(d=>[d.id,norm(d.name)]));
 const relatedWords=new Map(dishes.map(d=>[d.id,normalizedNames.get(d.id)!.split(" ").filter(t=>t.length>3&&!["with","rice","vegetable"].includes(t))]));
 // Rank each slot once for the entire week; normalize history and dish names only once.
 export function planWeek(date:string,slot:Slot,entries:Entry[],revision=0,p:Preferences={},other:Record<string,Dish[]>={},role?:"drink"|"treat"|"snack"):Record<string,Dish[]>{
- const avoid=terms([p.avoid,p.caution].filter(Boolean).join(",")),likes=terms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),usedFamilies=new Map<string,number>(),result:Record<string,Dish[]>={};
- const heart=p.heart??/cholesterol|colesterol|ldl/i.test(p.goals||"");
- const pool=available(p.city).filter(d=>d.slot===slot&&(!role||signals(d).role===role)&&!excluded(d,p)).map(d=>{
-  const txt=text(d),words=relatedWords.get(d.id)||[],s=signals(d),base=Math.min(2,likes.filter(t=>txt.includes(t)).length)*1.1+(favorites.has(d.id)?0.55:0)+(heart?(fibre.test(d.name)?1:plant.test(d.name)?.55:0):0)+(regions.get(d.id)===p.city?.8:0)+(p.mode==="Supermarket"&&d.tag==="Supermarket"?1:0)-(heart&&s.rich?1.45:0)+(heart&&s.fibre?.45:0)+(moreFood(p)&&s.protein&&s.starch?.45:0);
-  return {d:avoid.some(t=>norm(d.pair).includes(t))?{...d,pair:"Choose a side you enjoy and confirm its ingredients."}:d,words,base};
+ const avoid=avoidTerms(p),likes=foodTerms(p.likes),favorites=new Set(p.favoriteIds||[]),week=weekDates(date),used=new Set<string>(),shown=new Map<string,number>(),usedFamilies=new Map<string,number>(),result:Record<string,Dish[]>={};
+ const city=p.city||"Hangzhou",currency=currencyFor(city),daily=budgetForDay(p.health?.["Personal dining budget"],currency);
+ const chronological=historyNewest(entries.filter(e=>!e.journalOnly&&e.date<=week[6]));
+ const target={Familiar:2,Balanced:3,Explore:4}[p.discovery||"Balanced"];
+ let newPicks=0,knownPicks=0;
+ const protectSides=(d:Dish)=>matchesAny(d.pair,avoid)?{...d,pair:"Choose a side you enjoy and confirm its ingredients."}:d;
+ const pool=available(city).filter(d=>d.slot===slot&&(!role||signals(d).role===role)&&!avoid.some(t=>foodMatches(text(d),t))).map(d=>{
+  const txt=text(d),words=relatedWords.get(d.id)||[];
+  const base=Math.min(2,likes.filter(t=>foodMatches(txt,t)).length)*1.1+(favorites.has(d.id)?.65:0)+(regions.get(d.id)===city?.65:0)+cityAffinity(city,d.tag)+(p.mode==="Supermarket"&&d.tag==="Supermarket"?1:0);
+  return {d:protectSides(d),words,base};
  });
- const history=entries.filter(e=>!e.journalOnly&&e.date<=week[6]).slice().sort((a,b)=>b.date.localeCompare(a.date)).flatMap(e=>{
+ const history=chronological.flatMap(e=>{
   const d=e.dishId?byId.get(e.dishId):matchedDish(e.name,e.slot);return d?[{date:e.date,id:d.id,name:normalizedNames.get(d.id)||norm(d.name),v:({"Loved":2,"Liked":1,"Okay":0,"Not for me":-5})[e.rating]||0}]:[];
  });
  // Compute the direct and related feedback only once per dish per week day.
  for(const key of week){
-  const hist=history.filter(e=>e.date<key),recent=entries.filter(e=>e.date<key).slice(-50).reverse();
+  const hist=history.filter(e=>e.date<key),recent=chronological.filter(e=>e.date<key).slice(0,50);
+  const costs=daily?knownCosts(chronological,key,city,currency):new Map<string,number>();
+  const familiar=new Set([...favorites,...hist.filter(e=>e.v>=0).map(e=>e.id)]);
   const choiceKey=key+(role==="drink"?"Drink":role==="treat"?"Treat":slot);
   const selectedId=p.choice?.[choiceKey];
+  const prior=other[key]||[];
   const ranked=pool.map(({d,words,base})=>{
    let direct=0,shared=0,dc=0,sc=0;
    for(const e of hist){if(e.id===d.id){if(dc<4){direct+=e.v;dc++}}else if(sc<6&&words.some(w=>e.name.includes(w))){shared+=e.v*.13;sc++}if(dc>=4&&sc>=6)break;}
-   const family=signals(d).family,novel=!favorites.has(d.id)&&!hist.some(e=>e.id===d.id),discovery=(p.discovery==="Explore"&&novel&&role!=="drink"&&role!=="treat"?.9+(d.discovery?.85:0):p.discovery==="Familiar"&&novel?-.45:0),repeat=hist.some(e=>e.id===d.id&&e.date>=week[0])?.3:0;
-   return {d,score:hash(key+revision+d.id)*2+base+discovery-(slot!=="Snack"?Math.min(3,usedFamilies.get(family)||0)*.20:0)-repeat+(p.seedChoice?.[key+(role==="drink"?"Drink":role==="treat"?"Treat":slot)]===d.id?.35:0)+varietyAdjustment(d,other[key]||[],p)+learnAdjustment(d,recent)+Math.max(-6,Math.min(2,direct))+Math.max(-1,Math.min(1,shared))};
-  }).sort((a,b)=>b.score-a.score);
+   const family=signals(d).family,novel=!familiar.has(d.id),repeat=hist.some(e=>e.id===d.id&&e.date>=week[0])?.45:0;
+   const goal=goalAdjustment(d,p,prior);
+   return {d,novel,goal,score:hash(key+revision+d.id)*1.35+base+goal-(slot!=="Snack"?Math.min(3,usedFamilies.get(family)||0)*.20:0)-repeat+(p.seedChoice?.[choiceKey]===d.id?.30:0)+varietyAdjustment(d,prior,p)+learnAdjustment(d,recent)+pricePreference(costs.get(d.id),daily,slot)+Math.max(-7,Math.min(2.6,direct))+Math.max(-1,Math.min(1,shared))};
+  }).sort((a,b)=>b.score-a.score||a.d.id.localeCompare(b.d.id));
   const explicit=selectedId?byId.get(selectedId):undefined;
   const manual=ranked.find(x=>x.d.id===selectedId)||(explicit&&explicit.slot===slot&&(!role||signals(explicit).role===role)&&!excluded(explicit,p)
-   ?{d:avoid.some(t=>norm(explicit.pair).includes(t))?{...explicit,pair:"Choose a side you enjoy and confirm its ingredients."}:explicit,score:0}:undefined);
-  const exploreDay=p.discovery==="Explore"&&role!=="drink"&&role!=="treat"&&slot!=="Snack"&&(week.indexOf(key)+slots.indexOf(slot))%3!==0;
-  const discoveryPick=exploreDay?ranked.find(x=>x.d.discovery&&!used.has(x.d.id)&&!favorites.has(x.d.id)&&!hist.some(e=>e.id===x.d.id)&&x.score>=(ranked[0]?.score??0)-3):undefined;
-  const pick=manual||discoveryPick||ranked.find(x=>!used.has(x.d.id)&&x.score>-2)||ranked[0];
-  result[key]=pick?[pick,...ranked.filter(x=>x!==pick)].slice(0,3).map(x=>x.d):[];
-  if(pick){used.add(pick.d.id);const family=signals(pick.d).family;usedFamilies.set(family,(usedFamilies.get(family)||0)+1);}
+   ?{d:protectSides(explicit),novel:!familiar.has(explicit.id),goal:goalAdjustment(explicit,p,prior),score:0}:undefined);
+  const unused=ranked.filter(x=>!used.has(x.d.id)&&x.score>-2),first=unused[0]||ranked[0];
+  const quotaApplies=slot!=="Snack"&&(favorites.size>0||hist.length>0);
+  const daysLeft=week.length-week.indexOf(key);
+  // Spread viable discovery dishes across the week rather than forcing them
+  // into every meal or making a weak recommendation to hit a number.
+  const wantNew=quotaApplies&&newPicks<target&&(target-newPicks>=daysLeft||newPicks<Math.round((week.indexOf(key)+1)*target/7));
+  const wantKnown=quotaApplies&&!wantNew&&knownPicks<7-target;
+  const preference=first&&(wantNew||wantKnown)?unused.find(x=>x.novel===wantNew&&x.score>=first.score-2.4&&x.goal>=first.goal-1.5):undefined;
+  const pick=manual||preference||first;
+  const alt=ranked.filter(x=>x.d.id!==pick?.d.id).sort((a,b)=>
+   (b.score-.24*Math.min(3,shown.get(b.d.id)||0))-(a.score-.24*Math.min(3,shown.get(a.d.id)||0))||a.d.id.localeCompare(b.d.id));
+  result[key]=pick?[pick,...alt].slice(0,3).map(x=>x.d):[];
+  for(const d of result[key])shown.set(d.id,(shown.get(d.id)||0)+1);
+  if(pick){
+   used.add(pick.d.id);const family=signals(pick.d).family;usedFamilies.set(family,(usedFamilies.get(family)||0)+1);
+   if(pick.novel)newPicks++;else knownPicks++;
+  }
  }
  return result;
 }

@@ -8,7 +8,7 @@ test('future feedback does not alter past plans',()=>{const initial=options('202
 test('food preferences improve ranking while avoiding disliked foods',()=>{
  const result=options('2026-12-27','Lunch',[],0,{likes:'shrimp, dumplings',avoid:'tofu'});
  assert.ok(result.every(d=>!d.pair.toLowerCase().includes('tofu')));
- assert.ok(result.some(d=>d.id==='l1'));
+ assert.ok(result.some(d=>/shrimp|har gow|prawn|dumplings/i.test(d.name)));
  assert.ok(!result.some(d=>d.id==='l2'));
 });
 test('a known meal logged by name influences later suggestions',()=>{
@@ -118,4 +118,80 @@ test("changing the other profile cannot change an individual's lunch",()=>{
  const before=wholeWeek(day,[],0,mine).Lunch[day].map(d=>d.id);
  togetherOptions("Hangzhou","Lunch",sharedScores(mine,[]),sharedScores({likes:"vermicelli",favoriteIds:["sour-spicy-vermicelli"]},[]));
  assert.deepEqual(wholeWeek(day,[],0,mine).Lunch[day].map(d=>d.id),before);
+});
+
+import {budgetForDay,knownCosts,pricePreference,cityAffinity} from "../lib/preferences.ts";
+import {heartFocus,moreFood,goalAdjustment} from "../lib/intelligence.ts";
+import {excluded} from "../lib/catalog.ts";
+const getDish=id=>dishes.find(d=>d.id===id);
+test("ingredient filters distinguish shellfish from fish and eggplants from eggs",()=>{
+ for(const term of ["mariscos","shellfish","海鲜"]){
+  for(const id of ["l1","har","crab","shr","shrimp-shengjian"])assert.equal(excluded(getDish(id),{caution:term}),true,id);
+  assert.equal(excluded(getDish("salmon-avocado-bowl"),{caution:term}),false);
+ }
+ assert.equal(excluded(getDish("har"),{avoid:"camarón"}),true);
+ const aubergine=dishes.find(d=>/eggplant/i.test(d.name));
+ assert.ok(aubergine);assert.equal(excluded(aubergine,{avoid:"egg"}),false);
+ for(const id of ["egg","tomato-egg-rice"])assert.equal(excluded(getDish(id),{avoid:"tomate con huevo"}),true);
+ for(const id of ["l2","b1"])assert.equal(excluded(getDish(id),{avoid:"tomate con huevo"}),false);
+ assert.ok(!foodAdvice(getDish("l3"),{extra:true,avoid:"tofu, eggs, nuts, beans, avocado, yogurt, soy milk"}).some(note=>/\b(?:tofu|beans|eggs?|yogurt|nuts|avocado|soy milk)\b/i.test(note)));
+});
+
+test("simultaneous LDL and gaining-mass goals improve the actual week's food pattern",()=>{
+ const day="2026-12-28",profile={city:"Hangzhou",likes:"tofu,mushroom,salmon,dumplings,noodles"}, goals="Cuidar el LDL y ganar peso y músculo";
+ const both={...profile,goals};
+ assert.ok(heartFocus(both)&&moreFood(both));
+ assert.ok(heartFocus({goals:"控制胆固醇，增肌"})&&moreFood({goals:"控制胆固醇，增肌"}));
+ const count=p=>{
+  const plan=wholeWeek(day,[],0,p);
+  return ["Breakfast","Lunch","Dinner"].flatMap(slot=>weekDates(day).map(k=>plan[slot][k][0])).filter(d=>goalAdjustment(d,both)>=1.8).length;
+ };
+ assert.ok(goalAdjustment(getDish("salmon-avocado-bowl"),both)>goalAdjustment(getDish("mushroom-cream-pasta"),both));
+ assert.ok(goalAdjustment(getDish("l2"),both)>goalAdjustment(getDish("l3"),both));
+ assert.ok(count(both)>=count(profile)+3);
+ const pin={...both,choice:{[day+"Lunch"]:"salmon-avocado-bowl"}};
+ assert.equal(wholeWeek(day,[],5,pin).Lunch[day][0].id,"salmon-avocado-bowl");
+});
+
+test("learning is independent of the row order and journal-only records cannot bury usable feedback",()=>{
+ const day="2026-12-28",p={city:"Hangzhou"},picked=wholeWeek(day,[],0,p).Lunch[day][0];
+ const ev={id:"real-feedback",date:"2026-12-27",slot:"Lunch",dishId:picked.id,name:picked.name,rating:"Not for me",feedback:"Hard to find",notes:""};
+ const filler=Array.from({length:55},(_,i)=>({...ev,id:"filler"+i,date:"2026-11-24",journalOnly:true,rating:"Okay"}));
+ assert.deepEqual(wholeWeek(day,[ev,...filler],0,p),wholeWeek(day,[...filler,ev],0,p));
+ assert.notEqual(wholeWeek(day,[...filler,ev],0,p).Lunch[day][0].id,picked.id);
+});
+
+test("familiar and explore preferences produce different mixed weeks rather than all new options",()=>{
+ const day="2026-12-28",city="Hangzhou",f=new Set(available(city).filter(d=>["Lunch","Dinner"].includes(d.slot)&&/tofu|rice/i.test(d.name)).map(d=>d.id));
+ function known(discovery){
+  const p=wholeWeek(day,[],0,{city,discovery,likes:"tofu",favoriteIds:[...f]});
+  return ["Lunch","Dinner"].flatMap(s=>weekDates(day).map(k=>p[s][k][0])).filter(d=>f.has(d.id)).length;
+ }
+ assert.ok(known("Familiar")>known("Balanced"));
+ assert.ok(known("Balanced")>known("Explore"));
+ assert.ok(known("Explore")>=3);
+});
+
+test("Together rotates compatible alternatives, not the safety filter or individual menus",()=>{
+ const p={city:"Hangzhou",likes:"salmon,tuna,sashimi",favoriteIds:["salmon-avocado-bowl","poke"]};
+ const other={city:"Hangzhou",caution:"mariscos, salmon",likes:"tofu,cheese,mushroom",favoriteIds:["silk","l2","mapo-tofu"]};
+ const mine=sharedScores(p,[]),their=sharedScores(other,[]);
+ const x=Array.from({length:12},(_,i)=>togetherOptions("Hangzhou","Lunch",mine,their,i).shared);
+ assert.ok(new Set(x.map(ds=>ds.map(d=>d.id).sort().join(","))).size>=3);
+ assert.ok(x.flat().every(d=>mine[d.id]!==BLOCKED&&their[d.id]!==BLOCKED));
+ assert.equal(their.har,BLOCKED);assert.equal(their["salmon-avocado-bowl"],BLOCKED);
+ assert.equal(wholeWeek("2026-12-28",[],0,{...p,choice:{"2026-12-28Lunch":"salmon-avocado-bowl"}}).Lunch["2026-12-28"][0].id,"salmon-avocado-bowl");
+});
+
+test("budget uses recent local prices only, and city boosts are not availability claims",()=>{
+ const row={id:"x",date:"2026-12-20",dishId:"l2",cost:32,currency:"CNY",city:"Zhuhai"};
+ const samples=[row,{...row,id:"y",date:"2026-12-22",cost:36},{...row,id:"z",currency:"USD",cost:1},{...row,id:"a",city:"Urumqi",cost:1},{...row,id:"b",date:"2027-01-01",cost:1}];
+ assert.equal(budgetForDay("80 RMB per day","CNY"),80);
+ assert.equal(budgetForDay("80 USD","CNY"),undefined);
+ assert.equal(budgetForDay("80 RMB per week","CNY"),undefined);
+ assert.equal(knownCosts(samples,"2026-12-28","Zhuhai","CNY").get("l2"),34);
+ assert.equal(knownCosts([row],"2026-12-28","Zhuhai","CNY").get("l2"),undefined);
+ assert.ok(pricePreference(34,80,"Lunch")<pricePreference(undefined,80,"Lunch"));
+ assert.ok(cityAffinity("Urumqi","Xinjiang")>cityAffinity("Zhuhai","Xinjiang"));
+ assert.ok(cityAffinity("Zhuhai","Cantonese")>cityAffinity("Urumqi","Cantonese"));
 });
