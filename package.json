@@ -6,7 +6,7 @@
     "lib": "lib"
   },
   "scripts": {
-    "test": "node --test tests/planner.test.mjs tests/photographs.test.mjs tests/restaurants.test.mjs",
+    "test": "node --test tests/planner.test.mjs tests/photographs.test.mjs tests/restaurants.test.mjs tests/startup.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

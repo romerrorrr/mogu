@@ -1,14 +1,14 @@
 "use client";
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import type {Session} from "@supabase/supabase-js";
+import dynamic from "next/dynamic";
 import {CAST} from "../companion/characters.js";
 import {photoSources,photoPath,photoAttribution} from "../lib/photo-index";
 type Companion=ReturnType<typeof import("../companion/companion.js").createCompanion>;
 import {signals,foodAdvice,mealPattern,orderingHints,currencyFor,treatSuggestionDay,heartFocus,moreFood} from "../lib/intelligence";
 import {db} from "../lib/db";
-import ProfileSetup from "./profile-setup";
-import Together from "./together";
-import {sharedScores} from "../lib/together";
+const ProfileSetup=dynamic(()=>import("./profile-setup"));
+const Together=dynamic(()=>import("./together"));
 import {dishes,slots,wholeWeek,interpret,cities,available,reason,lang,dateKey,localDate,weekDates,excluded, type Slot,type Dish,type Entry,type Rating} from "../lib/catalog";
 
 import {favoriteRestaurants,restaurantForEntry} from "../lib/restaurants";
@@ -68,7 +68,7 @@ export default function Home(){
  const demo=!db; const canSave=demo||!!session&&dataReady&&online;
  // Only update the shared snapshot after explicit pairing consent; never share raw profile or journal data.
  useEffect(()=>{if(!db||!session||!dataReady||!online||view==="Together")return;const uid=session.user.id;let active=true;
- const timer=setTimeout(async()=>{if(!db||!active||accountRef.current!==uid)return;const {data,error}=await db.rpc("mogu_together_action",{op:"status"});if(error||!active||accountRef.current!==uid||!["pending","linked"].includes(data?.state))return;await db.rpc("mogu_together_action",{op:"sync",scores:sharedScores(profile,entries)});},900);
+ const timer=setTimeout(async()=>{if(!db||!active||accountRef.current!==uid)return;const {data,error}=await db.rpc("mogu_together_action",{op:"status"});if(error||!active||accountRef.current!==uid||!["pending","linked"].includes(data?.state))return;const {sharedScores}=await import("../lib/together");if(!active||accountRef.current!==uid)return;await db.rpc("mogu_together_action",{op:"sync",scores:sharedScores(profile,entries)});},900);
  return()=>{active=false;clearTimeout(timer)}},[session?.user.id,dataReady,online,profile,entries,view]);
  const queue=useRef(Promise.resolve());
  const saveProfile=async(p:Profile):Promise<boolean>=>{
@@ -162,7 +162,7 @@ export default function Home(){
   const id=window.setTimeout(start,80);
   return()=>{cancelled=true;clearTimeout(id);pet.current?.destroy();pet.current=null};
  },[ready]);
- useEffect(()=>{if(!("serviceWorker" in navigator)||!window.isSecureContext)return;const id=setTimeout(()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}),1000);return()=>clearTimeout(id)},[]);
+ useEffect(()=>{const u=new URL(window.location.href);if(u.searchParams.has("__mogu_boot")&&[...u.searchParams].length===1){u.searchParams.delete("__mogu_boot");window.history.replaceState(window.history.state,"",u.pathname+u.search+u.hash)}if("serviceWorker" in navigator&&window.isSecureContext)void navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).catch(()=>{});},[]);
  useEffect(()=>{if(!pet.current||!canSave){synced.current="";return}const key=demo?"demo":session?.user.id||"";if(synced.current===key)return;synced.current=key;const c=pet.current;if(!initialLocal.current&&profile.companion){const {who,mode}=profile.companion;if(Object.hasOwn(CAST,who)&&["Playful","Quiet","Off"].includes(mode))c.set({who,mode,tone:"gris"})}else if(profile.companion?.who!==c.who||profile.companion?.mode!==c.mode)void saveProfile({...profileRef.current,companion:{who:c.who,mode:c.mode,tone:"gris"}})},[ready,petLoaded,canSave,session?.user.id]);
  useLayoutEffect(()=>{if(!pet.current)return;const old=previous.current,why=old.view!==view?"view":old.date!==date?"day":old.slot!==activeSlot?"card":undefined;if(old.view!==view)mainRef.current?.scrollTo({top:0});pet.current.refresh(why);previous.current={view,date,slot:activeSlot}},[ready,petLoaded,view,date,activeSlot,modal?.kind,modal?.dish?.id,profile.city,search,entries.length,weekOffset,rev,petChoice.who,petChoice.mode]);
  useEffect(()=>{if(view==="Explore"&&search.trim()&&!filtered.length)tell("empty","No matching dishes.")},[view,search,filtered.length]);
