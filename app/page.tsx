@@ -7,6 +7,7 @@ import {photoSources,photoPath,photoAttribution} from "../lib/photo-index";
 type Companion=ReturnType<typeof import("../companion/companion.js").createCompanion>;
 import {signals,foodAdvice,mealPattern,orderingHints,currencyFor,treatSuggestionDay,heartFocus,moreFood} from "../lib/intelligence";
 import {db} from "../lib/db";
+import {isTodaySnapshot,isMissingSnapshot} from "../lib/today";
 const ProfileSetup=dynamic(()=>import("./profile-setup"));
 const Together=dynamic(()=>import("./together"));
 import {dishes,slots,wholeWeek,interpret,cities,available,reason,lang,dateKey,localDate,weekDates,excluded, type Slot,type Dish,type Entry,type Rating} from "../lib/catalog";
@@ -18,13 +19,13 @@ type Profile={onboarded?:boolean;profileLanguage?:"en"|"zh";discovery?:"Explore"
 const blank:Profile={city:"Hangzhou",mode:"Dining out",likes:"",avoid:"",goals:"",choice:{}};
 const views:View[]=["Today","Week","Explore","Journal","Profile"];
 const RATE:Record<Rating,string>={Loved:"love",Liked:"like",Okay:"okay","Not for me":"no"};
-function FoodPhoto({dish,className="",priority=false,thumb=false}:{dish?:Dish;className?:string;priority?:boolean;thumb?:boolean}){
+function FoodPhoto({dish,className="",priority=false,thumb=false,eager=false}:{dish?:Dish;className?:string;priority?:boolean;thumb?:boolean;eager?:boolean}){
  const [failed,setFailed]=useState(false);
  const id=dish?.id||"";
  useEffect(()=>setFailed(false),[id]);
  if(!dish||!photoSources[id]||failed)return <div className={"food-placeholder "+className} aria-hidden="true"><span>{dish?.photoPending?"Photo coming soon":dish?.tag||"Your meal"}</span></div>;
  const detail=className.includes("detail-photo"),size=detail?640:thumb?192:320;
- return <img className={"food-photo "+className} src={photoPath(id,size)} alt={"Illustrative photo of "+dish.name} loading={priority||detail?"eager":"lazy"} fetchPriority={priority?"high":thumb?"low":"auto"} decoding="async" width={size} height={size} onError={()=>setFailed(true)}/>;
+ return <img className={"food-photo "+className} src={photoPath(id,size)} alt={"Illustrative photo of "+dish.name} loading={priority||detail||eager?"eager":"lazy"} fetchPriority={priority?"high":thumb?"low":"auto"} decoding="async" width={size} height={size} onError={()=>setFailed(true)}/>;
 }
 
 const format=(k:string,opts:Intl.DateTimeFormatOptions)=>localDate(k).toLocaleDateString("en-US",opts);
@@ -41,8 +42,11 @@ export default function Home(){
  const accountRef=useRef<string|null>(null);
  const [choiceLocks,setChoiceLocks]=useState<Record<string,string>>({}), [choiceSaving,setChoiceSaving]=useState(false);
  const choiceLock=useRef(false);
+ const [weeks,setWeeks]=useState<Record<string,Record<string,string>>>({}),[loadedPlan,setLoadedPlan]=useState("");
+ const loadedPlanRef=useRef("");const [loadAttempt,setLoadAttempt]=useState(0);
+ const [loadFailed,setLoadFailed]=useState(false);
  const logLock=useRef(false); const [savingLog,setSavingLog]=useState(false),[dataReady,setDataReady]=useState(false);
- useEffect(()=>{const now=dateKey(new Date());setToday(now);setDate(now);if(db){const {data:{subscription}}=db.auth.onAuthStateChange((_event,s)=>{const uid=s?.user.id||null;if(uid!==accountRef.current){accountRef.current=uid;setDataReady(false);setEntries([]);setProfile(blank);setChoiceLocks({});setChoiceSaving(false);choiceLock.current=false;setModal(null);setMealName("");setNotes("");setLinked("");setNotice("");setPassword("");setConfirmPassword("");setShowPasswordSetup(false);}setSession(s);setReady(true)});return ()=>subscription.unsubscribe()}try{setEntries(JSON.parse(localStorage.getItem("mogu-demo-entries")||"[]"));setProfile({...blank,...JSON.parse(localStorage.getItem("mogu-demo-profile")||"{}")})}catch{}setReady(true)},[]);
+ useEffect(()=>{const now=dateKey(new Date());setToday(now);setDate(now);if(db){const {data:{subscription}}=db.auth.onAuthStateChange((_event,s)=>{const uid=s?.user.id||null;if(uid!==accountRef.current){accountRef.current=uid;setDataReady(false);setLoadFailed(false);setWeeks({});loadedPlanRef.current="";setLoadedPlan("");setEntries([]);setProfile(blank);setChoiceLocks({});setChoiceSaving(false);choiceLock.current=false;setModal(null);setMealName("");setNotes("");setLinked("");setNotice("");setPassword("");setConfirmPassword("");setShowPasswordSetup(false);}setSession(s);setReady(true)});return ()=>subscription.unsubscribe()}try{setEntries(JSON.parse(localStorage.getItem("mogu-demo-entries")||"[]"));setProfile({...blank,...JSON.parse(localStorage.getItem("mogu-demo-profile")||"{}")})}catch{}setReady(true)},[]);
  useEffect(()=>{
   if(!db||!session)return;
   let current=true;const uid=session.user.id,client=db;
@@ -56,14 +60,31 @@ export default function Home(){
     if(data.length<500)return result;
    }
   };
-  Promise.all([client.from("meal_entries").select("data").eq("user_id",uid),client.from("meal_profiles").select("data").eq("user_id",uid).maybeSingle(),readChoices()]).then(([e,p,locks])=>{
+  setLoadFailed(false);
+  const apply=(profileData:Partial<Profile>,recent:Entry[],locks:Record<string,string>,menu:Record<string,Record<string,string>>)=>{
+   if(!current||accountRef.current!==uid)return;
+   const p={...blank,...profileData};
+   const key=JSON.stringify([uid,p.city,weekDates(dateKey(new Date()))[0]]);
+   setEntries(recent);setProfile(p);setChoiceLocks(locks);setWeeks(menu);
+   loadedPlanRef.current=key;setLoadedPlan(key);setDataReady(true);
+  };
+  const load=async()=>{
+   const {data,error}=await client.rpc("mogu_today_snapshot");
+   if(!current||accountRef.current!==uid)return;
+   if(isTodaySnapshot(data)&&!error){apply(data.profile as Partial<Profile>,data.entries,data.choices,data.weeks);return}
+   // Keeps this client usable during a rolling deploy before the RPC is exposed.
+   if(!isMissingSnapshot(error))throw error||Error("Invalid Today snapshot");
+   const [e,p,locks]=await Promise.all([client.from("meal_entries").select("data").eq("user_id",uid),client.from("meal_profiles").select("data").eq("user_id",uid).maybeSingle(),readChoices()]);
    if(!current||accountRef.current!==uid)return;
    if(e.error||p.error)throw e.error||p.error;
-   setEntries((e.data||[]).map(x=>x.data as Entry));if(p.data?.data)setProfile({...blank,...p.data.data as Profile});
-   setChoiceLocks(locks);setDataReady(true);
-  }).catch(()=>{if(current&&accountRef.current===uid)setNotice("Could not load your saved meals. Reopen Mogu to retry.");});
+   const profileData=(p.data?.data||{}) as Partial<Profile>;
+   const w=await client.from("meal_weeks").select("monday,plan").eq("user_id",uid).eq("city",profileData.city||blank.city).order("monday",{ascending:false}).limit(8);
+   if(w.error)throw w.error;
+   apply(profileData,(e.data||[]).map(x=>x.data as Entry),locks,Object.fromEntries((w.data||[]).map(w=>[w.monday,w.plan])));
+  };
+  void load().catch(()=>{if(current&&accountRef.current===uid){setLoadFailed(true);setNotice("Could not load your saved meals. Please retry.");}});
   return()=>{current=false};
- },[session?.user.id]);
+ },[session?.user.id,loadAttempt]);
  useEffect(()=>{const sync=()=>{const now=dateKey(new Date());if(now!==today){setToday(now);setDate(old=>old===today?now:old);setWeekOffset(0)}};const timer=setInterval(sync,30000);window.addEventListener("focus",sync);return()=>{clearInterval(timer);window.removeEventListener("focus",sync)}},[today]);
  const demo=!db; const canSave=demo||!!session&&dataReady&&online;
  // Only update the shared snapshot after explicit pairing consent; never share raw profile or journal data.
@@ -112,24 +133,25 @@ export default function Home(){
   }catch{if(accountRef.current===uid)setNotice("Could not save your meal. Please retry.");}
   finally{if(accountRef.current===uid){choiceLock.current=false;setChoiceSaving(false)}}
  };
- const [weeks,setWeeks]=useState<Record<string,Record<string,string>>>({}),[loadedPlan,setLoadedPlan]=useState("");
  const planKey=session?JSON.stringify([session.user.id,profile.city,weekDates(today)[0]]):"";
  const waitingPlan=!!session&&loadedPlan!==planKey;
  useEffect(()=>{
-   setWeeks({});setRev(0);setLoadedPlan("");
-   if(!session||!db)return;
-   const uid=session.user.id,city=profile.city;let active=true;
+   if(!session||!db||!dataReady)return;
+   const uid=session.user.id,city=profile.city,client=db;let active=true;
    const refresh=async()=>{
-    const {data,error}=await db.from("meal_weeks").select("monday,plan").eq("user_id",uid).eq("city",city).order("monday",{ascending:false}).limit(8);
+    const {data,error}=await client.from("meal_weeks").select("monday,plan").eq("user_id",uid).eq("city",city).order("monday",{ascending:false}).limit(8);
     if(!active||accountRef.current!==uid)return;
+    if(error){
+     if(loadedPlanRef.current!==planKey){setWeeks({});setNotice("Saved menu unavailable. Showing local suggestions.");}
+    }else setWeeks(Object.fromEntries(data.map(w=>[w.monday,w.plan])));
+    loadedPlanRef.current=planKey;
     setLoadedPlan(planKey);
-    if(error){setNotice("Saved menu unavailable. Showing local suggestions.");return}
-    setWeeks(Object.fromEntries(data.map(w=>[w.monday,w.plan])));
    };
-   void refresh();window.addEventListener("focus",refresh);
+   if(loadedPlanRef.current!==planKey){setRev(0);void refresh()}
+   window.addEventListener("focus",refresh);
    const timer=setInterval(refresh,15*60*1000);
    return()=>{active=false;clearInterval(timer);window.removeEventListener("focus",refresh)};
- },[planKey]);
+ },[planKey,dataReady]);
  const getPlan=useMemo(()=>{const cache=new Map<string,ReturnType<typeof wholeWeek>>();return (slot:string,k:string)=>{const monday=weekDates(k)[0];let plan=cache.get(monday);if(!plan){plan=wholeWeek(k,entries,rev,{...profile,choice:{...profile.choice,...choiceLocks},seedChoice:rev?{}:weeks[monday]});cache.set(monday,plan)}return plan[slot]?.[k]||[]}},[entries,rev,profile,weeks,choiceLocks]);
  const suggestions=(slot:Slot,k=date)=>getPlan(slot,k);
  const selection=(slot:Slot,k=date)=>suggestions(slot,k)[0];
@@ -181,13 +203,14 @@ export default function Home(){
  <main ref={mainRef} className={"main "+(view==="Today"?"today-view":"secondary-view")}>
  {!online&&<div className="demo" role="status">Offline · reconnect to sync or save. Public photos may still be available.</div>}{demo&&<div className="demo">Preview mode · Use sample data only. Private sync is not connected.</div>}
  {ready&&!demo&&!session&&<div className="demo">Sign in to keep your private journal. <button onClick={()=>setView("Profile")}>Sign in</button></div>}
- {view==="Today"&&(!ready||!!session&&(!dataReady||waitingPlan))&&<div className="table-loading" aria-live="polite"><h2>Your table</h2><div className="skeleton main-skeleton"/><div className="skeleton-grid"><div className="skeleton"/><div className="skeleton"/></div><div className="skeleton snack-skeleton"/></div>}
+ {(view==="Today"||view==="Week")&&!!session&&!dataReady&&loadFailed&&<div className="empty" role="status"><p>Could not load your saved meals.</p><button className="outline" onClick={()=>setLoadAttempt(n=>n+1)}>Try again</button></div>}
+ {view==="Today"&&!loadFailed&&(!ready||!!session&&(!dataReady||waitingPlan))&&<div className="table-loading" aria-busy="true"><h2>Your table</h2><div className="skeleton main-skeleton"/><div className="skeleton-grid"><div className="skeleton"/><div className="skeleton"/></div><div className="skeleton snack-skeleton"/></div>}
  {view==="Today"&&ready&&(!session||dataReady&&!waitingPlan)&&<><div className="heading date-line"><h1>{format(date,{weekday:"short",month:"short",day:"numeric"})}</h1><button onClick={()=>setView("Week")}>Full week <span aria-hidden="true">›</span></button></div>
  <div className="weekstrip">{weekDates(date).map(k=><button key={k} onClick={()=>changeDate(k)} className={"day "+(k===date?"active":"")}><span>{format(k,{weekday:"short"})}</span><b>{localDate(k).getDate()}</b>{k===today&&<i aria-hidden="true"/>}</button>)}</div>
  <div className="heading table-label"><h2>Your table</h2><button className="together-link" onClick={()=>setView("Together")}>{profile.profileLanguage==="zh"?"一起吃饭":"Together"} <span aria-hidden="true">›</span></button></div>
- <div className="tiles">{[activeSlot,...slots.filter(s=>s!==activeSlot)].map(slot=>{const dish=selection(slot),logged=entries.filter(e=>e.date===date&&e.slot===slot&&!e.kind),active=slot===activeSlot;return active?<article className="tile active" key={slot}><FoodPhoto dish={dish} priority/><div className="tile-body"><div className="meal-top"><span className="eyebrow">{slot}</span>{dish&&<button className="tile-open" aria-label={"Open "+dish.name} onClick={()=>setModal({slot,dish,kind:"detail"})}>›</button>}</div><h2>{dish?<button className="dish-title" onClick={()=>setModal({slot,dish,kind:"detail"})}>{dish.name}</button>:"No match"}</h2>{dish&&<p>{dish.local}</p>}{logged.length>0&&<p className="logged-label">Logged · {logged[logged.length-1].rating}</p>}<div className="tile-actions"><button className="primary" onClick={()=>openLog(slot,dish)}>Log meal ＋</button><button onClick={()=>setModal({slot,kind:"options",targetDate:date})}>Swap</button></div></div></article>:<button className={"tile "+(slot==="Snack"?"snack":"")} key={slot} onClick={()=>setActiveSlot(slot)}><FoodPhoto dish={dish}/><div className="tile-body"><span className="eyebrow">{slot}{logged.length?" · Logged":""}</span><h3>{dish?.name||"No match"}</h3><p>{dish?.local}</p></div></button>})}</div>{(showDrink||showTreat)&&<section className="extra-table"><h2>Something on the side.</h2>{(["drink","treat"] as const).filter(kind=>kind==="drink"?showDrink:treatOn(date)).map(kind=>{const d=extras(kind)[0];return <article className="meal extra-row" key={kind}><FoodPhoto dish={d} thumb/><div><small className="eyebrow">{kind==="drink"?"A drink, if you fancy":"Something sweet, if you fancy"}</small><h3>{d?.name||"Choose what you enjoy"}</h3><p>{d?.local}</p>{kind==="drink"&&<small className="muted">Water alongside your meals, too.</small>}<div className="inline-actions">{d&&<button onClick={()=>previewExtra(kind,d)}>Details ›</button>}<button onClick={()=>openExtra(kind)}>Other options</button>{d&&<button onClick={()=>openLog("Snack",d)}>Log ＋</button>}</div></div></article>})}{showTreat&&!treatOn(date)&&<button className="outline" onClick={()=>openExtra("treat")}>Fancy dessert? Browse options</button>}</section>}</>}
+ <div className="tiles">{[activeSlot,...slots.filter(s=>s!==activeSlot)].map(slot=>{const dish=selection(slot),logged=entries.filter(e=>e.date===date&&e.slot===slot&&!e.kind),active=slot===activeSlot;return active?<article className="tile active" key={slot}><FoodPhoto dish={dish} priority/><div className="tile-body"><div className="meal-top"><span className="eyebrow">{slot}</span>{dish&&<button className="tile-open" aria-label={"Open "+dish.name} onClick={()=>setModal({slot,dish,kind:"detail"})}>›</button>}</div><h2>{dish?<button className="dish-title" onClick={()=>setModal({slot,dish,kind:"detail"})}>{dish.name}</button>:"No match"}</h2>{dish&&<p>{dish.local}</p>}{logged.length>0&&<p className="logged-label">Logged · {logged[logged.length-1].rating}</p>}<div className="tile-actions"><button className="primary" onClick={()=>openLog(slot,dish)}>Log meal ＋</button><button onClick={()=>setModal({slot,kind:"options",targetDate:date})}>Swap</button></div></div></article>:<button className={"tile "+(slot==="Snack"?"snack":"")} key={slot} onClick={()=>setActiveSlot(slot)}><FoodPhoto dish={dish} eager/><div className="tile-body"><span className="eyebrow">{slot}{logged.length?" · Logged":""}</span><h3>{dish?.name||"No match"}</h3><p>{dish?.local}</p></div></button>})}</div>{(showDrink||showTreat)&&<section className="extra-table"><h2>Something on the side.</h2>{(["drink","treat"] as const).filter(kind=>kind==="drink"?showDrink:treatOn(date)).map(kind=>{const d=extras(kind)[0];return <article className="meal extra-row" key={kind}><FoodPhoto dish={d} thumb/><div><small className="eyebrow">{kind==="drink"?"A drink, if you fancy":"Something sweet, if you fancy"}</small><h3>{d?.name||"Choose what you enjoy"}</h3><p>{d?.local}</p>{kind==="drink"&&<small className="muted">Water alongside your meals, too.</small>}<div className="inline-actions">{d&&<button onClick={()=>previewExtra(kind,d)}>Details ›</button>}<button onClick={()=>openExtra(kind)}>Other options</button>{d&&<button onClick={()=>openLog("Snack",d)}>Log ＋</button>}</div></div></article>})}{showTreat&&!treatOn(date)&&<button className="outline" onClick={()=>openExtra("treat")}>Fancy dessert? Browse options</button>}</section>}</>}
  {view==="Together"&&<Together key={session?.user.id||"guest"} userId={session?.user.id} ready={dataReady} online={online} profile={profile} entries={entries} city={profile.city} zh={profile.profileLanguage==="zh"} renderPhoto={d=><FoodPhoto dish={d} thumb/>} onBack={()=>setView("Today")} onOpen={d=>{setDate(today);setModal({slot:d.slot,dish:d,kind:"detail"})}}/>}
- {view==="Week"&&(!ready||!!session&&(!dataReady||waitingPlan))&&<div className="table-loading" role="status"><h2>Your week.</h2><div className="skeleton main-skeleton"/></div>}
+ {view==="Week"&&!loadFailed&&(!ready||!!session&&(!dataReady||waitingPlan))&&<div className="table-loading" role="status"><h2>Your week.</h2><div className="skeleton main-skeleton"/></div>}
  {view==="Week"&&ready&&(!session||dataReady&&!waitingPlan)&&<><div className="intro week-intro"><div><div className="eyebrow">WEEKLY TABLE</div><h1>Your week.</h1><p>{rev?"Preview arrangement · your choices are kept.":profile.city+" · A table for every day"}</p>{(heartFocus(profile)||moreFood(profile))&&<p className="muted">{profile.profileLanguage==="zh"?"当前目标：":"Current focus: "}{[heartFocus(profile)?(profile.profileLanguage==="zh"?"心脏健康":"Heart-friendly choices"):null,moreFood(profile)?(profile.profileLanguage==="zh"?"更充实的餐食":"More substantial meals"):null].filter(Boolean).join(" · ")}</p>}</div></div>
  <section className="week-calendar" aria-label="Weekly meal calendar"><div className="calendar-head"><div><span className="eyebrow">WEEK OF</span><h2>{format(calendarDays[0],{month:"short",day:"numeric"})} — {format(calendarDays[6],{month:"short",day:"numeric"})}</h2></div><div className="calendar-controls"><button aria-label="Previous week" onClick={()=>setWeekOffset(x=>x-1)}>‹</button><button aria-label="Next week" onClick={()=>setWeekOffset(x=>x+1)}>›</button></div></div>
  <div className="calendar-grid"><span className="cal-corner"></span>{calendarDays.map(k=><button key={k} className={"cal-day "+(k===selectedWeekDay?"selected":"")} aria-pressed={k===selectedWeekDay} aria-current={k===today?"date":undefined} onClick={()=>setWeekDay(k)}><small>{format(k,{weekday:"short"})}</small><b>{localDate(k).getDate()}</b>{k===today&&<i/>}</button>)}

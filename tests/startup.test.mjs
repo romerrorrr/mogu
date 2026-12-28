@@ -32,7 +32,12 @@ test('the jade screen paints during a slow cold navigation without asking the ne
  const shell=await first.text();
  assert.equal(first.headers.get('cache-control'),'no-store');
  assert.match(shell,/#21483b/);
- assert.match(shell,/Opening your table/);
+ assert.match(shell,/<img class="wordmark" src="data:image\/png;base64,[^"]+" width="360" height="159" alt="Mogu"/);
+ assert.doesNotMatch(shell,/Opening your table|Loading your table|role="status"/i);
+ assert.match(first.headers.get('content-security-policy'),/img-src data:/);
+ const mark=Buffer.from(/data:image\/png;base64,([^"]+)/.exec(shell)[1],'base64');
+ assert.equal(mark.readUInt32BE(16),360);
+ assert.equal(mark.readUInt32BE(20),159);
  assert.ok(shell.includes('/?__mogu_boot='+uuid)&&shell.includes('+location.hash'));
  const resumed=f.open('/?__mogu_boot='+uuid);
  resolveNetwork(new Response('Fresh Mogu Today'));
